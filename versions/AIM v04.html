@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Impact Model v4 — PM Document Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<!-- PDF.js for PDF extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<!-- Mammoth.js for DOCX extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<!-- SheetJS for XLSX/CSV extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- JSZip for PPTX extraction -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="aim-v2-data.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --p:#5B2D8E;--p-light:#7B4DB8;--p-dark:#3D1A6E;--p-tint:#F0EAF8;--p-mid:#E8DDF5;
+  --accent:#E8B931;--success:#27AE60;--danger:#E74C3C;--warn:#F39C12;--info:#2980B9;
+  --ink:hsl(240 10% 8%);--ink-2:hsl(240 8% 20%);--ink-muted:hsl(240 5% 45%);--ink-faint:hsl(240 4% 65%);
+  --surface:hsl(0 0% 99%);--surface-2:hsl(240 6% 97%);--surface-3:hsl(240 5% 94%);
+  --border:hsl(240 6% 90%);--border-2:hsl(240 6% 84%);
+  --radius:10px;--radius-lg:14px;--radius-sm:6px;
+  --shadow:0 1px 3px rgba(0,0,0,0.06),0 0 0 1px var(--border);
+  --shadow-md:0 4px 16px rgba(0,0,0,0.08),0 0 0 1px var(--border);
+  --shadow-lg:0 12px 40px rgba(0,0,0,0.12);
+  --font:DM Sans,system-ui,sans-serif;--mono:JetBrains Mono,monospace;
+  --topbar:52px;
+}
+html,body,#root{height:100%;overflow:hidden;}
+body{font-family:var(--font);background:var(--surface);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+*{font-family:inherit;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:3px;}
+.mono{font-family:var(--mono);}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all 0.15s;white-space:nowrap;line-height:1.2;}
+.btn:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-primary{background:var(--p);color:#fff;}
+.btn-primary:hover:not(:disabled){background:var(--p-light);box-shadow:0 4px 12px rgba(91,45,142,0.3);}
+.btn-outline{background:transparent;color:var(--ink-2);border:1px solid var(--border-2);}
+.btn-outline:hover:not(:disabled){border-color:var(--p);color:var(--p);}
+.btn-ghost{background:transparent;color:var(--ink-muted);border:none;}
+.btn-ghost:hover{background:var(--surface-2);color:var(--ink);}
+.btn-success{background:var(--success);color:#fff;}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-sm{padding:5px 12px;font-size:12px;}
+.btn-lg{padding:12px 24px;font-size:15px;border-radius:var(--radius);}
+.btn-icon{padding:7px;border-radius:var(--radius-sm);}
+
+/* ── Inputs ── */
+.inp{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:var(--surface);color:var(--ink);transition:border-color 0.15s,box-shadow 0.15s;outline:none;resize:none;}
+.inp:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(91,45,142,0.1);}
+.inp::placeholder{color:var(--ink-faint);}
+.inp-label{font-size:12px;font-weight:600;color:var(--ink-2);display:block;margin-bottom:6px;letter-spacing:0.01em;}
+
+/* ── Cards ── */
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);}
+.card-lg{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);}
+
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;letter-spacing:0.02em;}
+.badge-green{background:#E8F8F0;color:var(--success);}
+.badge-red{background:#FDEDEC;color:var(--danger);}
+.badge-amber{background:#FEF9E7;color:var(--warn);}
+.badge-purple{background:var(--p-tint);color:var(--p);}
+.badge-blue{background:#EAF4FD;color:var(--info);}
+.badge-gray{background:var(--surface-3);color:var(--ink-muted);}
+
+/* ── Dividers ── */
+.divider{height:1px;background:var(--border);margin:0;}
+
+/* ── Step pill nav ── */
+.step-pill{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:16px;font-size:11px;font-weight:600;cursor:pointer;border:none;background:transparent;white-space:nowrap;transition:all 0.15s;letter-spacing:0.01em;}
+.step-pill.active{background:var(--p);color:#fff;}
+.step-pill.done{color:var(--success);}
+.step-pill.locked{color:var(--ink-faint);cursor:not-allowed;}
+
+/* ── Tabs ── */
+.tabs{display:flex;border-bottom:1px solid var(--border);}
+.tab{padding:9px 14px;font-size:13px;font-weight:500;color:var(--ink-muted);border:none;background:transparent;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;}
+.tab.active{color:var(--p);border-bottom-color:var(--p);font-weight:600;}
+
+/* ── Progress ── */
+.prog-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:2px;transition:width 0.8s cubic-bezier(.4,0,.2,1);}
+
+/* ── Range ── */
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:2px;background:var(--border);outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--p);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.2);}
+
+/* ── Animations ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes slideLeft{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:translateX(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes blink{0%,49%{opacity:1;}50%,100%{opacity:0;}}
+@keyframes flowDash{to{stroke-dashoffset:-20;}}
+@keyframes nodeAppear{from{transform:scale(0.3);opacity:0;}to{transform:scale(1);opacity:1;}}
+@keyframes edgeDraw{from{stroke-dashoffset:300;}to{stroke-dashoffset:0;}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+.fade-up{animation:fadeUp 0.3s ease both;}
+.fade-in{animation:fadeIn 0.25s ease both;}
+.slide-left{animation:slideLeft 0.25s ease both;}
+.spinning{animation:spin 0.9s linear infinite;}
+.blinking{animation:blink 1s infinite;}
+
+/* ── Auth ── */
+.auth-wrap{display:flex;height:100vh;overflow:hidden;}
+.auth-hero{flex:0 0 58%;background:linear-gradient(140deg,hsl(258 53% 34%) 0%,hsl(258 72% 16%) 60%,hsl(240 30% 8%) 100%);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:64px 72px;color:#fff;}
+.auth-form-wrap{flex:1;display:flex;align-items:center;justify-content:center;background:var(--surface);padding:40px;}
+
+/* ── Tier badge ── */
+.tier-student{background:#EDE9FE;color:#5B21B6;}
+.tier-teacher{background:#E0F2FE;color:#0369A1;}
+.tier-expert{background:var(--p-tint);color:var(--p-dark);}
+
+/* ── Graph ── */
+.graph-node{cursor:pointer;}
+.graph-node:hover circle,.graph-node:hover rect{filter:brightness(1.15);}
+.graph-edge{stroke-dasharray:5 4;animation:flowDash 1.2s linear infinite;}
+.node-doc{fill:#EDE9FE;}
+.node-tech{fill:#E0F2FE;}
+.node-team{fill:#E8F8F0;}
+.node-risk{fill:#FDEDEC;}
+.node-gap{fill:#FEF9E7;}
+
+/* ── Chat msg ── */
+.msg-user{background:var(--p-tint);color:var(--p-dark);border-radius:12px 12px 4px 12px;padding:10px 14px;align-self:flex-end;max-width:80%;font-size:13px;line-height:1.6;}
+.msg-ai{background:var(--surface-2);border-radius:12px 12px 12px 4px;padding:10px 14px;align-self:flex-start;max-width:90%;font-size:13px;line-height:1.6;}
+.msg-system{background:transparent;color:var(--ink-faint);font-size:11px;text-align:center;padding:4px 0;letter-spacing:0.02em;}
+
+/* ── Swarm tier column ── */
+.tier-col{display:flex;flex-direction:column;gap:8px;}
+.agent-card{border-radius:8px;padding:10px 12px;border:1px solid transparent;transition:all 0.2s;}
+.agent-card.active{border-color:var(--p);box-shadow:0 0 0 2px rgba(91,45,142,0.12);}
+.agent-card.done .agent-check{opacity:1;}
+.agent-check{opacity:0;color:var(--success);transition:opacity 0.3s;}
+
+/* ── Score card ── */
+.score-hero{background:linear-gradient(135deg,hsl(258 53% 14%) 0%,hsl(258 40% 8%) 100%);border-radius:var(--radius-lg);padding:28px 32px;color:#fff;}
+
+/* ── Board portfolio row ── */
+.portfolio-row{display:grid;grid-template-columns:2fr 80px 120px 100px 140px 160px;align-items:center;gap:0;padding:14px 20px;border-bottom:1px solid var(--border);transition:background 0.1s;}
+.portfolio-row:hover{background:var(--surface-2);}
+
+/* ── PM Document type colors ── */
+.ext-charter{background:#F0EAF8;color:#5B2D8E;}
+.ext-plan{background:#E0F2FE;color:#0369A1;}
+.ext-wbs{background:#E0F9FF;color:#0891B2;}
+.ext-risk{background:#FDEDEC;color:#DC2626;}
+.ext-sched{background:#FEF9E7;color:#D97706;}
+.ext-budget{background:#ECFDF5;color:#059669;}
+.ext-raci{background:#EDE9FE;color:#7C3AED;}
+.ext-status{background:#EFF6FF;color:#0284C7;}
+.ext-change{background:#FFF7ED;color:#EA580C;}
+.ext-bcase{background:#F0FDFA;color:#0F766E;}
+.ext-comms{background:#FAF5FF;color:#9333EA;}
+.ext-sow{background:#EFF6FF;color:#0369A1;}
+.ext-lessons{background:#EEF2FF;color:#4F46E5;}
+
+/* ── File upload zone ── */
+.drop-zone{border:2px dashed var(--border-2);border-radius:var(--radius);padding:28px 20px;text-align:center;transition:all 0.2s;cursor:pointer;background:var(--surface-2);}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--p);background:var(--p-tint);}
+.drop-zone.has-files{border-color:var(--success);background:#F0FDF4;border-style:solid;}
+.file-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:var(--surface);border:1px solid var(--border);border-radius:20px;font-size:12px;font-weight:500;margin:3px;}
+.file-chip-remove{background:none;border:none;cursor:pointer;color:var(--ink-faint);font-size:14px;line-height:1;padding:0 2px;}
+.file-chip-remove:hover{color:var(--danger);}
+.extract-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:var(--surface-2);margin-bottom:6px;font-size:12px;}
+.extract-row .ext-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;}
+.ext-pdf{background:#FDEDEC;color:var(--danger);}
+.ext-docx{background:#EAF4FD;color:var(--info);}
+.ext-xlsx{background:#E8F8F0;color:var(--success);}
+.ext-pptx{background:#FEF9E7;color:var(--warn);}
+.ext-code{background:var(--p-tint);color:var(--p);}
+.ext-txt{background:var(--surface-3);color:var(--ink-muted);}
+@keyframes extractPulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.extracting{animation:extractPulse 1s infinite;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+const D = window.AIMv2;
+
+// ─── DOCUMENT EXTRACTION ENGINE ─────────────────────────────────────────────
+// Configure PDF.js worker
+if (window.pdfjsLib) {
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// ─── PM DOCUMENT TAXONOMY ─────────────────────────────────────────────────────
+// Maps filename keywords → PM document type with extraction hints
+const PM_DOC_TYPES = [
+  { id: 'charter',      label: 'Project Charter',            icon: '📋', cls: 'ext-charter', color: '#5B2D8E',
+    keywords: ['charter','project charter','project_charter'],
+    extracts: ['project objectives','sponsor','stakeholders','budget','timeline','scope','success criteria'] },
+  { id: 'plan',         label: 'Project Management Plan',    icon: '📐', cls: 'ext-plan',    color: '#0369A1',
+    keywords: ['management plan','pm plan','project plan','project_plan','pmp'],
+    extracts: ['methodology','phases','milestones','governance','resource plan'] },
+  { id: 'wbs',          label: 'Work Breakdown Structure',   icon: '🌲', cls: 'ext-wbs',     color: '#0891B2',
+    keywords: ['wbs','work breakdown','breakdown structure'],
+    extracts: ['work packages','deliverables','task hierarchy','effort estimates'] },
+  { id: 'risk',         label: 'Risk Register',              icon: '⚠️', cls: 'ext-risk',    color: '#DC2626',
+    keywords: ['risk register','risk log','risk_register','risks'],
+    extracts: ['risk descriptions','probability','impact','mitigation','risk owner'] },
+  { id: 'schedule',     label: 'Project Schedule / Gantt',   icon: '📅', cls: 'ext-sched',   color: '#D97706',
+    keywords: ['schedule','gantt','timeline','project_schedule','milestones'],
+    extracts: ['start date','end date','critical path','milestones','dependencies'] },
+  { id: 'budget',       label: 'Project Budget',             icon: '💰', cls: 'ext-budget',  color: '#059669',
+    keywords: ['budget','cost plan','financial plan','capex','opex','spend'],
+    extracts: ['total budget','cost breakdown','contingency','burn rate','cost centers'] },
+  { id: 'raci',         label: 'RACI Matrix',                icon: '👥', cls: 'ext-raci',    color: '#7C3AED',
+    keywords: ['raci','responsible','accountable','consulted','informed','responsibility matrix'],
+    extracts: ['roles','responsibilities','decision makers','team structure'] },
+  { id: 'status',       label: 'Project Status Report',      icon: '📊', cls: 'ext-status',  color: '#0284C7',
+    keywords: ['status report','progress report','weekly report','monthly report','project status'],
+    extracts: ['RAG status','completed tasks','upcoming tasks','blockers','KPIs'] },
+  { id: 'change',       label: 'Change Request / Log',       icon: '🔄', cls: 'ext-change',  color: '#EA580C',
+    keywords: ['change request','change log','change_log','change management','cr '],
+    extracts: ['change descriptions','impact assessment','approval status','scope changes'] },
+  { id: 'business_case',label: 'Business Case',              icon: '💼', cls: 'ext-bcase',   color: '#0F766E',
+    keywords: ['business case','business_case','investment case','value case','roi analysis'],
+    extracts: ['problem statement','proposed solution','ROI','cost-benefit','strategic alignment'] },
+  { id: 'comms',        label: 'Communication Plan',         icon: '📢', cls: 'ext-comms',   color: '#9333EA',
+    keywords: ['communication plan','comms plan','stakeholder communication','communication_plan'],
+    extracts: ['stakeholder list','communication frequency','channels','escalation path'] },
+  { id: 'sow',          label: 'Statement of Work',          icon: '📝', cls: 'ext-sow',     color: '#0369A1',
+    keywords: ['statement of work','sow','scope of work','statement_of_work'],
+    extracts: ['deliverables','acceptance criteria','payment terms','vendor obligations'] },
+  { id: 'lessons',      label: 'Lessons Learned',            icon: '🎓', cls: 'ext-lessons', color: '#4F46E5',
+    keywords: ['lessons learned','retrospective','post mortem','lessons_learned'],
+    extracts: ['what worked','what failed','recommendations','improvement actions'] },
+];
+
+const FILE_TYPES = {
+  pdf:  { icon: 'PDF',  cls: 'ext-pdf',  label: 'PDF Document' },
+  docx: { icon: 'DOC',  cls: 'ext-docx', label: 'Word Document' },
+  doc:  { icon: 'DOC',  cls: 'ext-docx', label: 'Word Document' },
+  xlsx: { icon: 'XLS',  cls: 'ext-xlsx', label: 'Excel Spreadsheet' },
+  xls:  { icon: 'XLS',  cls: 'ext-xlsx', label: 'Excel Spreadsheet' },
+  csv:  { icon: 'CSV',  cls: 'ext-xlsx', label: 'CSV Data' },
+  pptx: { icon: 'PPT',  cls: 'ext-pptx', label: 'PowerPoint' },
+  ppt:  { icon: 'PPT',  cls: 'ext-pptx', label: 'PowerPoint' },
+  txt:  { icon: 'TXT',  cls: 'ext-txt',  label: 'Text File' },
+  md:   { icon: 'MD',   cls: 'ext-txt',  label: 'Markdown' },
+  py:   { icon: 'PY',   cls: 'ext-code', label: 'Python' },
+  js:   { icon: 'JS',   cls: 'ext-code', label: 'JavaScript' },
+  ts:   { icon: 'TS',   cls: 'ext-code', label: 'TypeScript' },
+  sql:  { icon: 'SQL',  cls: 'ext-code', label: 'SQL' },
+  json: { icon: 'JSON', cls: 'ext-code', label: 'JSON' },
+  yaml: { icon: 'YAML', cls: 'ext-code', label: 'YAML' },
+  yml:  { icon: 'YAML', cls: 'ext-code', label: 'YAML' },
+};
+
+function getFileExt(name) {
+  return (name.split('.').pop() || '').toLowerCase();
+}
+function getFileType(name) {
+  return FILE_TYPES[getFileExt(name)] || { icon: '📄', cls: 'ext-txt', label: 'File' };
+}
+
+// Detect PM document type from filename + content hint
+function detectPMDocType(filename, textSample = '') {
+  const lower = (filename + ' ' + textSample.slice(0, 500)).toLowerCase();
+  for (const dt of PM_DOC_TYPES) {
+    if (dt.keywords.some(kw => lower.includes(kw))) return dt;
+  }
+  return null;
+}
+
+// Build structured extraction context per PM doc type
+function buildStructuredContext(pmType, rawText) {
+  if (!pmType) return rawText;
+  return `[${pmType.label.toUpperCase()}]\nKey fields to extract: ${pmType.extracts.join(', ')}\n\n${rawText}`;
+}
+
+// Truncate extracted text to avoid token overload — PM docs get more space
+function truncateText(text, maxChars = 5000) {
+  if (text.length <= maxChars) return text;
+  return text.slice(0, maxChars) + `\n\n[...truncated — ${text.length - maxChars} chars remaining...]`;
+}
+
+async function extractFromFile(file) {
+  const ext = getFileExt(file.name);
+  let rawText = '';
+  let meta = {};
+
+  try {
+    // ── PDF ──────────────────────────────────────────────────────────
+    if (ext === 'pdf') {
+      if (!window.pdfjsLib) throw new Error('PDF.js not loaded');
+      const buf = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+      const maxPages = Math.min(pdf.numPages, 40);
+      for (let i = 1; i <= maxPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        rawText += content.items.map(s => s.str).join(' ') + '\n';
+      }
+      if (pdf.numPages > 40) rawText += `\n[${pdf.numPages - 40} more pages not extracted]`;
+      meta = { pages: pdf.numPages, method: 'PDF.js' };
+    }
+    // ── DOCX ─────────────────────────────────────────────────────────
+    else if (ext === 'docx' || ext === 'doc') {
+      if (!window.mammoth) throw new Error('mammoth.js not loaded');
+      const buf = await file.arrayBuffer();
+      const result = await window.mammoth.extractRawText({ arrayBuffer: buf });
+      rawText = result.value;
+      meta = { method: 'mammoth.js' };
+    }
+    // ── XLSX / XLS / CSV ─────────────────────────────────────────────
+    else if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+      if (!window.XLSX) throw new Error('SheetJS not loaded');
+      const buf = await file.arrayBuffer();
+      const wb = window.XLSX.read(buf, { type: 'array' });
+      wb.SheetNames.forEach(sheetName => {
+        const ws = wb.Sheets[sheetName];
+        const csv = window.XLSX.utils.sheet_to_csv(ws);
+        const rows = csv.split('\n').filter(r => r.replace(/,/g,'').trim()).slice(0, 150);
+        rawText += `\n=== Sheet: ${sheetName} ===\n${rows.join('\n')}`;
+        if (csv.split('\n').length > 150) rawText += `\n[...${csv.split('\n').length - 150} more rows]`;
+      });
+      meta = { sheets: wb.SheetNames.length, method: 'SheetJS' };
+    }
+    // ── PPTX ─────────────────────────────────────────────────────────
+    else if (ext === 'pptx' || ext === 'ppt') {
+      if (!window.JSZip) throw new Error('JSZip not loaded');
+      const buf = await file.arrayBuffer();
+      const zip = await window.JSZip.loadAsync(buf);
+      const slideFiles = Object.keys(zip.files)
+        .filter(f => f.match(/ppt\/slides\/slide\d+\.xml/))
+        .sort((a,b) => parseInt(a.match(/slide(\d+)/)?.[1]||0) - parseInt(b.match(/slide(\d+)/)?.[1]||0))
+        .slice(0, 40);
+      for (const sf of slideFiles) {
+        const xml = await zip.files[sf].async('string');
+        const matches = xml.match(/<a:t[^>]*>([^<]+)<\/a:t>/g) || [];
+        const slideText = matches.map(m => m.replace(/<[^>]+>/g,'')).join(' ').trim();
+        const slideNum = sf.match(/slide(\d+)/)?.[1] || '?';
+        if (slideText) rawText += `\n--- Slide ${slideNum} ---\n${slideText}`;
+      }
+      if (!rawText.trim()) rawText = '[No text content extracted — slides may be image-only]';
+      meta = { slides: slideFiles.length, method: 'JSZip/XML' };
+    }
+    // ── CODE / TEXT / JSON / YAML / MD ───────────────────────────────
+    else {
+      rawText = await file.text();
+      meta = { method: 'text' };
+    }
+
+    // ── PM doc type detection ─────────────────────────────────────────
+    const pmType = detectPMDocType(file.name, rawText);
+    const structuredText = buildStructuredContext(pmType, truncateText(rawText.trim()));
+
+    return {
+      text: structuredText,
+      rawText: truncateText(rawText.trim()),
+      pmType,
+      ...meta,
+      error: false
+    };
+
+  } catch (err) {
+    return { text: `[Extraction failed: ${err.message}]`, rawText: '', pmType: null, error: true, method: 'error' };
+  }
+}
+
+// ─── FILE UPLOAD COMPONENT (PM-AWARE) ────────────────────────────────────────
+function FileUploadZone({ onExtracted }) {
+  const [files, setFiles] = useState([]);
+  const [dragOver, setDragOver] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [viewMode, setViewMode] = useState('grid'); // grid | list
+  const [previewFile, setPreviewFile] = useState(null);
+  const inputRef = useRef(null);
+
+  async function processFiles(newFiles) {
+    const arr = Array.from(newFiles);
+    const entries = arr.map(f => ({ file: f, status: 'pending', text: '', pmType: null, error: false }));
+    setFiles(prev => {
+      const existing = new Set(prev.map(e => e.file.name));
+      return [...prev, ...entries.filter(e => !existing.has(e.file.name))];
+    });
+    setExtracting(true);
+    for (const entry of entries) {
+      setFiles(prev => prev.map(e => e.file.name === entry.file.name ? { ...e, status: 'extracting' } : e));
+      const result = await extractFromFile(entry.file);
+      setFiles(prev => prev.map(e =>
+        e.file.name === entry.file.name
+          ? { ...e, status: result.error ? 'error' : 'done', text: result.text, rawText: result.rawText, pmType: result.pmType, meta: result }
+          : e
+      ));
+    }
+    setExtracting(false);
+  }
+
+  useEffect(() => {
+    const done = files.filter(f => f.status === 'done');
+    if (done.length > 0) {
+      // Build rich context: PM docs first (with structured labels), then others
+      const pmDocs = done.filter(f => f.pmType);
+      const otherDocs = done.filter(f => !f.pmType);
+      let combined = '';
+      if (pmDocs.length > 0) {
+        combined += '=== PROJECT MANAGEMENT DOCUMENTS ===\n\n';
+        pmDocs.forEach(f => { combined += `\n${f.text}\n`; });
+      }
+      if (otherDocs.length > 0) {
+        combined += '\n=== SUPPORTING DOCUMENTS ===\n\n';
+        otherDocs.forEach(f => { combined += `\n=== ${f.file.name} ===\n${f.text}\n`; });
+      }
+      onExtracted(combined.trim(), done);
+    }
+  }, [files]);
+
+  function onDrop(e) { e.preventDefault(); setDragOver(false); processFiles(e.dataTransfer.files); }
+  function removeFile(name) {
+    setFiles(prev => {
+      const updated = prev.filter(f => f.file.name !== name);
+      const done = updated.filter(f => f.status === 'done');
+      const combined = done.map(f => `\n=== ${f.file.name} ===\n${f.text}`).join('\n\n');
+      onExtracted(combined, done);
+      if (previewFile?.file.name === name) setPreviewFile(null);
+      return updated;
+    });
+  }
+
+  const doneDocs = files.filter(f => f.status === 'done');
+  const pmDetected = doneDocs.filter(f => f.pmType);
+  const totalChars = doneDocs.reduce((s, f) => s + (f.rawText || f.text || '').length, 0);
+
+  // Group detected PM docs by type
+  const pmGroups = {};
+  pmDetected.forEach(f => { const id = f.pmType.id; if (!pmGroups[id]) pmGroups[id] = []; pmGroups[id].push(f); });
+
+  // Missing important PM docs
+  const importantTypes = ['charter','risk','budget','schedule','business_case'];
+  const missingImportant = importantTypes.filter(id => !pmGroups[id]);
+
+  return (
+    <div>
+      {/* Drop zone */}
+      <div
+        className={`drop-zone ${dragOver ? 'drag-over' : ''} ${doneDocs.length > 0 ? 'has-files' : ''}`}
+        onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={onDrop}
+        onClick={() => inputRef.current?.click()}
+        style={{ padding: doneDocs.length > 0 ? '16px 20px' : '28px 20px' }}
+      >
+        <input ref={inputRef} type="file" multiple
+          accept=".pdf,.docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.txt,.md,.py,.js,.ts,.sql,.json,.yaml,.yml"
+          style={{ display: 'none' }} onChange={e => processFiles(e.target.files)} />
+        {doneDocs.length === 0 ? (
+          <>
+            <div style={{ fontSize: 28, marginBottom: 8 }}>📂</div>
+            <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>Drop project documents here or click to upload</div>
+            <div style={{ fontSize: 12, color: 'var(--ink-faint)', lineHeight: 1.7 }}>
+              <strong style={{ color: 'var(--ink-muted)' }}>PM Documents:</strong> Project Charter · Risk Register · Budget · Gantt · RACI · Status Report · Business Case · SOW · Lessons Learned<br />
+              <strong style={{ color: 'var(--ink-muted)' }}>Tech Documents:</strong> PDF · DOCX · XLSX · PPTX · Python · SQL · JSON · YAML · Markdown
+            </div>
+          </>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
+            <span style={{ fontSize: 22 }}>✅</span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--success)' }}>
+                {doneDocs.length} file{doneDocs.length > 1 ? 's' : ''} extracted · {(totalChars / 1000).toFixed(1)}K chars
+                {pmDetected.length > 0 && <span style={{ color: 'var(--p)', marginLeft: 8 }}>· {pmDetected.length} PM doc{pmDetected.length > 1 ? 's' : ''} identified</span>}
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 2 }}>Click to add more files</div>
+            </div>
+            {extracting && <Spinner size={16} />}
+          </div>
+        )}
+      </div>
+
+      {/* File list with PM type badges */}
+      {files.length > 0 && (
+        <div style={{ marginTop: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Uploaded Files</span>
+            <div style={{ flex: 1 }} />
+            <button className={`btn btn-sm ${viewMode === 'grid' ? 'btn-primary' : 'btn-outline'}`} style={{ fontSize: 10, padding: '3px 8px' }} onClick={e => { e.stopPropagation(); setViewMode('grid'); }}>⊞ Grid</button>
+            <button className={`btn btn-sm ${viewMode === 'list' ? 'btn-primary' : 'btn-outline'}`} style={{ fontSize: 10, padding: '3px 8px' }} onClick={e => { e.stopPropagation(); setViewMode('list'); }}>≡ List</button>
+          </div>
+
+          {viewMode === 'list' ? (
+            <div>
+              {files.map(entry => {
+                const ft = getFileType(entry.file.name);
+                const pt = entry.pmType;
+                const statusColor = entry.status === 'done' ? 'var(--success)' : entry.status === 'error' ? 'var(--danger)' : 'var(--warn)';
+                return (
+                  <div key={entry.file.name} className="extract-row" style={{ cursor: entry.status === 'done' ? 'pointer' : 'default' }}
+                    onClick={e => { if (entry.status === 'done') { e.stopPropagation(); setPreviewFile(previewFile?.file.name === entry.file.name ? null : entry); } }}>
+                    <div className={`ext-icon ${pt ? '' : ft.cls}`} style={pt ? { background: `${pt.color}18`, color: pt.color } : {}}>
+                      {pt ? pt.icon : ft.icon}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 200 }}>{entry.file.name}</span>
+                        {pt && <span className="badge" style={{ background: `${pt.color}18`, color: pt.color, fontSize: 9, flexShrink: 0 }}>{pt.label}</span>}
+                      </div>
+                      <div style={{ fontSize: 10, color: 'var(--ink-faint)' }}>
+                        {(entry.file.size / 1024).toFixed(0)}KB
+                        {entry.status === 'done' && ` · ${((entry.rawText || entry.text || '').length / 1000).toFixed(1)}K chars`}
+                        {entry.meta?.pages && ` · ${entry.meta.pages}p`}
+                        {entry.meta?.slides && ` · ${entry.meta.slides} slides`}
+                        {entry.meta?.sheets && ` · ${entry.meta.sheets} sheets`}
+                        {pt && ` · extracts: ${pt.extracts.slice(0,3).join(', ')}…`}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: statusColor, flexShrink: 0 }}>
+                      {entry.status === 'extracting' ? <Spinner size={14} /> : entry.status === 'done' ? '✓' : '✗'}
+                    </span>
+                    <button className="file-chip-remove" onClick={e => { e.stopPropagation(); removeFile(entry.file.name); }}>×</button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            /* Grid view — categorized */
+            <div>
+              {/* PM docs grid */}
+              {pmDetected.length > 0 && (
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--p)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>📋 PM Documents Detected</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                    {pmDetected.map(entry => {
+                      const pt = entry.pmType;
+                      return (
+                        <div key={entry.file.name}
+                          style={{ border: `1px solid ${pt.color}40`, borderRadius: 8, padding: '8px 10px', background: `${pt.color}08`, cursor: 'pointer', position: 'relative' }}
+                          onClick={e => { e.stopPropagation(); setPreviewFile(previewFile?.file.name === entry.file.name ? null : entry); }}>
+                          <div style={{ fontSize: 16, marginBottom: 4 }}>{pt.icon}</div>
+                          <div style={{ fontSize: 11, fontWeight: 700, color: pt.color, lineHeight: 1.2, marginBottom: 2 }}>{pt.label}</div>
+                          <div style={{ fontSize: 10, color: 'var(--ink-faint)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{entry.file.name}</div>
+                          <div style={{ fontSize: 9, color: 'var(--success)', marginTop: 4 }}>✓ {((entry.rawText || entry.text || '').length / 1000).toFixed(1)}K chars</div>
+                          <button className="file-chip-remove" style={{ position: 'absolute', top: 4, right: 4 }} onClick={e => { e.stopPropagation(); removeFile(entry.file.name); }}>×</button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Other docs */}
+              {files.filter(f => !f.pmType && f.status !== 'pending').length > 0 && (
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>📎 Other Documents</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {files.filter(f => !f.pmType && f.status !== 'pending').map(entry => {
+                      const ft = getFileType(entry.file.name);
+                      return (
+                        <div key={entry.file.name} className="file-chip" onClick={e => { e.stopPropagation(); setPreviewFile(previewFile?.file.name === entry.file.name ? null : entry); }}>
+                          <span>{ft.icon}</span>
+                          <span>{entry.file.name.length > 20 ? entry.file.name.slice(0,18)+'…' : entry.file.name}</span>
+                          {entry.status === 'extracting' && <Spinner size={10} />}
+                          {entry.status === 'done' && <span style={{ color: 'var(--success)' }}>✓</span>}
+                          <button className="file-chip-remove" onClick={e => { e.stopPropagation(); removeFile(entry.file.name); }}>×</button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Extracting spinner */}
+              {files.filter(f => f.status === 'extracting').map(entry => (
+                <div key={entry.file.name} className="extract-row" style={{ marginBottom: 4 }}>
+                  <Spinner size={14} />
+                  <span style={{ fontSize: 12, color: 'var(--ink-muted)' }} className="extracting">Extracting {entry.file.name}…</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Missing PM docs hints */}
+      {doneDocs.length > 0 && missingImportant.length > 0 && (
+        <div style={{ marginTop: 10, padding: '10px 14px', background: 'var(--surface-3)', borderRadius: 8, border: '1px solid var(--border)' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', marginBottom: 6 }}>
+            💡 Missing key documents (agents will infer from available data)
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {missingImportant.map(id => {
+              const pt = PM_DOC_TYPES.find(t => t.id === id);
+              return pt ? (
+                <span key={id} className="badge badge-gray" style={{ fontSize: 10 }}>{pt.icon} {pt.label}</span>
+              ) : null;
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Inline preview panel */}
+      {previewFile && previewFile.status === 'done' && (
+        <div className="fade-up" style={{ marginTop: 10, background: 'var(--surface-3)', borderRadius: 8, border: `1px solid ${previewFile.pmType?.color || 'var(--border)'}40`, overflow: 'hidden' }}>
+          <div style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8, background: previewFile.pmType ? `${previewFile.pmType.color}10` : 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}>
+            <span style={{ fontSize: 14 }}>{previewFile.pmType?.icon || '📄'}</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: previewFile.pmType?.color || 'var(--ink-muted)' }}>
+              {previewFile.pmType?.label || previewFile.file.name}
+            </span>
+            {previewFile.pmType && (
+              <span style={{ fontSize: 11, color: 'var(--ink-faint)' }}>
+                Extracts: {previewFile.pmType.extracts.join(' · ')}
+              </span>
+            )}
+            <button className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto', fontSize: 11 }} onClick={e => { e.stopPropagation(); setPreviewFile(null); }}>✕ Close</button>
+          </div>
+          <pre style={{ padding: '12px 14px', fontSize: 11, color: 'var(--ink-muted)', whiteSpace: 'pre-wrap', fontFamily: 'var(--mono)', lineHeight: 1.6, maxHeight: 200, overflow: 'auto' }}>
+            {(previewFile.rawText || previewFile.text || '').slice(0, 1200)}
+            {(previewFile.rawText || previewFile.text || '').length > 1200 ? '\n…' : ''}
+          </pre>
+        </div>
+      )}
+
+      {/* PM doc slots — quick reference */}
+      {doneDocs.length === 0 && (
+        <div style={{ marginTop: 10 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--ink-faint)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>Recognised PM Document Types</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+            {PM_DOC_TYPES.map(pt => (
+              <span key={pt.id} className="badge" style={{ background: `${pt.color}12`, color: pt.color, fontSize: 10 }}>
+                {pt.icon} {pt.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── CLAUDE API HELPER ───────────────────────────────────────────────────────
+async function callClaude(messages, onToken, systemPrompt) {
+  const sys = systemPrompt || 'You are an AI Investment Advisor embedded in the AI Impact Model platform. Be concise, analytical, and direct. No markdown headers. Use plain prose with occasional bullet points.';
+  try {
+    const text = await window.claude.complete({
+      messages: messages.map(m => ({ role: m.role, content: m.content })),
+      system: sys
+    });
+    if (onToken) onToken(text, true);
+    return text;
+  } catch (e) {
+    const err = 'AI service unavailable — using cached analysis.';
+    if (onToken) onToken(err, true);
+    return err;
+  }
+}
+
+// Stream text word by word for effect
+function streamText(text, setter, delayMs = 18) {
+  return new Promise(resolve => {
+    const words = text.split(' ');
+    let i = 0;
+    let acc = '';
+    const tick = () => {
+      if (i >= words.length) { resolve(); return; }
+      acc += (i === 0 ? '' : ' ') + words[i];
+      setter(acc);
+      i++;
+      setTimeout(tick, delayMs);
+    };
+    tick();
+  });
+}
+
+// ─── SHARED COMPONENTS ───────────────────────────────────────────────────────
+function Spinner({ size = 20, color = 'var(--p)' }) {
+  return <div className="spinning" style={{ width: size, height: size, border: `2px solid ${color}30`, borderTopColor: color, borderRadius: '50%', flexShrink: 0 }} />;
+}
+
+function ScoreRing({ score, size = 96, color = 'var(--p)', label }) {
+  const sw = 7, r = (size - sw * 2) / 2, circ = 2 * Math.PI * r;
+  const [anim, setAnim] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setAnim(Math.min(score / 100, 1)), 80); return () => clearTimeout(t); }, [score]);
+  return (
+    <div style={{ position: 'relative', width: size, height: size, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+      <svg width={size} height={size} style={{ position: 'absolute', transform: 'rotate(-90deg)' }}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--border)" strokeWidth={sw} />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round"
+          strokeDasharray={`${circ * anim} ${circ}`} style={{ transition: 'stroke-dasharray 1.2s cubic-bezier(.4,0,.2,1)' }} />
+      </svg>
+      <div style={{ textAlign: 'center' }}>
+        <div className="mono" style={{ fontSize: size * 0.27, fontWeight: 700, color, lineHeight: 1 }}>{score}</div>
+        {label && <div style={{ fontSize: 9, color: 'var(--ink-faint)', marginTop: 1 }}>{label}</div>}
+      </div>
+    </div>
+  );
+}
+
+function PillarPill({ pillar, score }) {
+  const color = pillar.color;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--ink-muted)', letterSpacing: '0.01em' }}>{pillar.name}</span>
+        <span className="mono" style={{ fontSize: 12, fontWeight: 700, color }}>{score}</span>
+      </div>
+      <div className="prog-track">
+        <div className="prog-fill" style={{ width: `${score}%`, background: color }} />
+      </div>
+    </div>
+  );
+}
+
+function RadarChart({ pillarScores, size = 260 }) {
+  const n = D.PILLARS.length;
+  const cx = size / 2, cy = size / 2, r = size * 0.37;
+  const angles = D.PILLARS.map((_, i) => (i * 2 * Math.PI / n) - Math.PI / 2);
+  const rings = [25, 50, 75, 100];
+  const pt = (val, a) => ({ x: cx + r * (val / 100) * Math.cos(a), y: cy + r * (val / 100) * Math.sin(a) });
+  const [anim, setAnim] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setAnim(1), 100); return () => clearTimeout(t); }, []);
+  const scorePts = D.PILLARS.map((p, i) => pt((pillarScores[p.id] || 0) * anim, angles[i]));
+  const benchPts = D.PILLARS.map((p, i) => pt(p.benchmark, angles[i]));
+  const toPath = pts => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + 'Z';
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      {rings.map(ring => (
+        <polygon key={ring} fill="none" stroke="var(--border)" strokeWidth={0.8}
+          points={angles.map(a => `${(cx+r*(ring/100)*Math.cos(a)).toFixed(1)},${(cy+r*(ring/100)*Math.sin(a)).toFixed(1)}`).join(' ')} />
+      ))}
+      {angles.map((a, i) => (
+        <line key={i} x1={cx} y1={cy} x2={cx+r*Math.cos(a)} y2={cy+r*Math.sin(a)} stroke="var(--border)" strokeWidth={0.8} />
+      ))}
+      <path d={toPath(benchPts)} fill="rgba(0,0,0,0.03)" stroke="var(--ink-faint)" strokeWidth={1.2} strokeDasharray="3 3" />
+      <path d={toPath(scorePts)} fill="rgba(91,45,142,0.10)" stroke="var(--p)" strokeWidth={2}
+        style={{ transition: 'all 1.2s cubic-bezier(.4,0,.2,1)' }} />
+      {scorePts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={3.5} fill="var(--p)" stroke="#fff" strokeWidth={1.5} />)}
+      {D.PILLARS.map((p, i) => {
+        const lx = cx + (r + 22) * Math.cos(angles[i]), ly = cy + (r + 22) * Math.sin(angles[i]);
+        return <text key={i} x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: 9.5, fontWeight: 600, fill: 'var(--ink-2)', fontFamily: 'DM Sans' }}>{p.name}</text>;
+      })}
+    </svg>
+  );
+}
+
+// ─── AUTH ─────────────────────────────────────────────────────────────────────
+function Auth({ onAuth }) {
+  const [u, setU] = useState('');
+  const [pw, setPw] = useState('');
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState('');
+  const [shaking, setShaking] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  function submit(e) {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => {
+      if (u === 'impact' && pw === 'human@2026') {
+        sessionStorage.setItem('aim_auth', 'true');
+        onAuth();
+      } else {
+        setErr('Invalid credentials');
+        setShaking(true);
+        setTimeout(() => setShaking(false), 400);
+      }
+      setLoading(false);
+    }, 500);
+  }
+
+  return (
+    <div className="auth-wrap">
+      <div className="auth-hero">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 48 }}>
+          <div style={{ width: 38, height: 38, borderRadius: 10, background: 'rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>⬡</div>
+          <span style={{ fontWeight: 700, fontSize: 16 }}>AI Impact Model</span>
+        </div>
+        <h1 style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.12, letterSpacing: '-0.03em', marginBottom: 20 }}>
+          One number.<br />One page.<br />One defensible<br />decision.
+        </h1>
+        <p style={{ fontSize: 15, opacity: 0.65, lineHeight: 1.7, marginBottom: 44, maxWidth: 360 }}>
+          Board-grade AI investment intelligence. 3-tier agent swarm evaluates every dimension — so you invest with confidence.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, maxWidth: 380 }}>
+          {[['5', 'Minutes'], ['3-Tier', 'Swarm'], ['19', 'Dimensions']].map(([n, l]) => (
+            <div key={l} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '14px 16px', textAlign: 'center' }}>
+              <div className="mono" style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)' }}>{n}</div>
+              <div style={{ fontSize: 11, opacity: 0.6, marginTop: 2 }}>{l}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 48, display: 'flex', gap: 20 }}>
+          {['Student → Teacher → Expert hierarchy', 'Real Claude AI analysis', 'Board-ready kill/save decisions'].map(t => (
+            <span key={t} style={{ fontSize: 11, opacity: 0.5 }}>✓ {t}</span>
+          ))}
+        </div>
+      </div>
+      <div className="auth-form-wrap">
+        <div className={shaking ? 'shake' : ''} style={{ width: '100%', maxWidth: 360 }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, marginBottom: 6, letterSpacing: '-0.02em' }}>Sign in</h2>
+          <p style={{ color: 'var(--ink-muted)', marginBottom: 28, fontSize: 14 }}>Access your assessment workspace</p>
+          <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div>
+              <label className="inp-label">Username</label>
+              <input className="inp" value={u} onChange={e => setU(e.target.value)} placeholder="impact" autoComplete="username" />
+            </div>
+            <div>
+              <label className="inp-label">Password</label>
+              <div style={{ position: 'relative' }}>
+                <input className="inp" type={show ? 'text' : 'password'} value={pw} onChange={e => setPw(e.target.value)} placeholder="••••••••" style={{ paddingRight: 42 }} />
+                <button type="button" onClick={() => setShow(!show)} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-muted)', fontSize: 15 }}>{show ? '🙈' : '👁'}</button>
+              </div>
+            </div>
+            {err && <p style={{ color: 'var(--danger)', fontSize: 12 }}>⚠ {err}</p>}
+            <button type="submit" className="btn btn-primary btn-lg" style={{ width: '100%', justifyContent: 'center', marginTop: 4 }} disabled={loading}>
+              {loading ? <Spinner size={16} color="#fff" /> : 'Sign In →'}
+            </button>
+            <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--ink-faint)' }}>
+              Demo: <span className="mono">impact</span> / <span className="mono">human@2026</span>
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── TOP BAR ──────────────────────────────────────────────────────────────────
+function TopBar({ step, maxStep, projectName, score, onStep, onNew, onSignOut }) {
+  const STEPS = [
+    { n: 1, label: '01 Brief' },
+    { n: 2, label: '02 Swarm' },
+    { n: 3, label: '03 Knowledge' },
+    { n: 4, label: '04 Gap Fill' },
+    { n: 5, label: '05 Score' },
+    { n: 6, label: '06 Actions' },
+    { n: 7, label: '07 Board' },
+  ];
+  const verdict = score ? D.getVerdict(score) : null;
+  return (
+    <div style={{ height: 'var(--topbar)', background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '0 18px', display: 'flex', alignItems: 'center', gap: 12, position: 'sticky', top: 0, zIndex: 200 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexShrink: 0 }}>
+        <div style={{ width: 26, height: 26, borderRadius: 6, background: 'var(--p)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13 }}>⬡</div>
+        <span style={{ fontWeight: 700, fontSize: 13, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>AI Impact Model</span>
+        {projectName && <><span style={{ color: 'var(--border-2)' }}>·</span><span style={{ color: 'var(--ink-muted)', fontSize: 12, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{projectName}</span></>}
+        {verdict && <span className="badge" style={{ background: verdict.bg, color: verdict.color, marginLeft: 2, fontSize: 10 }}>{verdict.icon} {score}/100 {verdict.label}</span>}
+      </div>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, overflow: 'hidden' }}>
+        {STEPS.map((s, i) => (
+          <React.Fragment key={s.n}>
+            {i > 0 && <span style={{ color: 'var(--border-2)', fontSize: 10 }}>›</span>}
+            <button className={`step-pill ${step === s.n ? 'active' : step > s.n ? 'done' : 'locked'}`}
+              onClick={() => s.n <= maxStep && onStep(s.n)} style={{ opacity: s.n > maxStep ? 0.35 : 1 }}>
+              {step > s.n && '✓ '}{s.label}
+            </button>
+          </React.Fragment>
+        ))}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        <span style={{ fontSize: 11, color: 'var(--ink-faint)' }}>May 1, 2026</span>
+        <button className="btn btn-primary btn-sm" onClick={onNew}>+ New</button>
+        <button className="btn btn-ghost btn-sm" onClick={onSignOut} style={{ color: 'var(--ink-muted)' }}>⇥ Sign Out</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── STEP 1: VIRTUAL CTO BRIEF ────────────────────────────────────────────────
+function Step1Brief({ onSubmit }) {
+  const [name, setName] = useState('');
+  const [brief, setBrief] = useState('');
+  const [docs, setDocs] = useState('');           // manual paste fallback
+  const [extractedDocs, setExtractedDocs] = useState(''); // from file uploads
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [role, setRole] = useState('cto');
+  const [diagnostic, setDiagnostic] = useState('');
+  const [diagLoading, setDiagLoading] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [diagStep, setDiagStep] = useState(0); // 0=idle,1=loading,2=shown
+  const [docTab, setDocTab] = useState('upload'); // upload | paste
+
+  // Combined docs = extracted from files + any manually pasted text
+  const allDocs = [extractedDocs, docs].filter(Boolean).join('\n\n');
+
+  async function loadExample(ex) {
+    setName(ex.name); setBrief(ex.brief); setDocs(ex.docs);
+    setExtractedDocs(''); setUploadedFiles([]);
+    setDiagnostic(''); setDiagStep(0); setConfirmed(false);
+  }
+
+  function handleExtracted(combinedText, files) {
+    setExtractedDocs(combinedText);
+    setUploadedFiles(files);
+    setDiagStep(0); setConfirmed(false);
+  }
+
+  async function runDiagnostic() {
+    if (!brief.trim()) return;
+    setDiagStep(1); setDiagnostic('');
+    const docsPreview = allDocs ? allDocs.slice(0, 2000) : 'None provided';
+    const filesSummary = uploadedFiles.length > 0
+      ? `Uploaded files: ${uploadedFiles.map(f => f.file.name).join(', ')}.`
+      : '';
+    const prompt = `You are a Virtual CTO conducting an AI investment intake.\n\nProject: ${name || 'Unnamed'}\nBrief: ${brief}\n${filesSummary}\nDocument extract (first 2000 chars):\n${docsPreview}\n\nWrite a 3-sentence diagnostic: (1) what this project is trying to do based on the actual documents, (2) the single biggest risk you see, (3) what critical information is still missing. Be direct, senior-executive level.`;
+    const text = await callClaude([{ role: 'user', content: prompt }], null,
+      'You are a Virtual CTO reviewing AI investment proposals with real project documents. Be brutally honest, specific, and concise. 3 sentences maximum.');
+    await streamText(text, setDiagnostic, 12);
+    setDiagStep(2);
+  }
+
+  const canSubmit = name.trim() && brief.trim();
+
+  return (
+    <div style={{ height: 'calc(100vh - var(--topbar))', overflow: 'auto', background: 'var(--surface-2)' }}>
+      <div style={{ maxWidth: 820, margin: '0 auto', padding: '32px 24px' }}>
+        {/* Header */}
+        <div style={{ marginBottom: 28 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 9, background: 'var(--p)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, color: '#fff' }}>⬡</div>
+            <div>
+              <h1 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>AI Investment Readiness Assessment</h1>
+              <p style={{ fontSize: 13, color: 'var(--ink-muted)', marginTop: 1 }}>Virtual CTO intake → 3-tier swarm analysis → Kill / Invest decision</p>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 20, marginTop: 14 }}>
+            {[['⬡', 'Student agents extract'], ['◎', 'Teachers debate'], ['★', 'Expert CTO decides']].map(([g, t]) => (
+              <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: 'var(--ink-muted)' }}>
+                <span style={{ fontSize: 16 }}>{g}</span>{t}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Example buttons */}
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>Load Example</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {D.EXAMPLE_PROJECTS.map(ex => (
+              <button key={ex.id} onClick={() => loadExample(ex)}
+                className={`btn btn-sm ${name === ex.name ? 'btn-primary' : 'btn-outline'}`}>
+                {ex.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 20 }}>
+          {/* Main form */}
+          <div className="card-lg" style={{ padding: 24 }}>
+            {/* Role selector */}
+            <div style={{ marginBottom: 20 }}>
+              <label className="inp-label">Your Role</label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {[['cto', '★ CTO / VP'], ['pm', '◎ PM / PO'], ['engineer', '⬡ Engineer']].map(([r, l]) => (
+                  <button key={r} onClick={() => setRole(r)}
+                    className={`btn btn-sm ${role === r ? 'btn-primary' : 'btn-outline'}`}>{l}</button>
+                ))}
+              </div>
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <label className="inp-label">Project Name *</label>
+              <input className="inp" value={name} onChange={e => { setName(e.target.value); setDiagStep(0); }} placeholder="e.g. Customer Churn AI" />
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <label className="inp-label">Project Objective *</label>
+              <textarea className="inp" rows={5} value={brief} onChange={e => { setBrief(e.target.value); setDiagStep(0); setConfirmed(false); }}
+                placeholder="Describe the AI/ML initiative: what it does, who benefits, what success looks like, what's already in place..." />
+            </div>
+            {/* Documents section — tabbed: upload vs paste */}
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <label className="inp-label" style={{ margin: 0 }}>
+                  Supporting Documents
+                  <span style={{ fontWeight: 400, color: 'var(--ink-faint)', marginLeft: 6 }}>(optional — agents read these directly)</span>
+                </label>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {[['upload', '📂 Upload Files'], ['paste', '📋 Paste Text']].map(([t, l]) => (
+                    <button key={t} className={`btn btn-sm ${docTab === t ? 'btn-primary' : 'btn-outline'}`}
+                      onClick={() => setDocTab(t)} style={{ fontSize: 11 }}>{l}</button>
+                  ))}
+                </div>
+              </div>
+
+              {docTab === 'upload' ? (
+                <FileUploadZone onExtracted={handleExtracted} />
+              ) : (
+                <textarea className="inp" rows={4} value={docs}
+                  onChange={e => { setDocs(e.target.value); setDiagStep(0); }}
+                  placeholder="Paste tech stack, team details, budget, data sources, stakeholders, vendor proposals..." />
+              )}
+
+              {/* Show badge if both sources have content */}
+              {extractedDocs && docs && (
+                <div style={{ marginTop: 8, fontSize: 11, color: 'var(--success)', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <span>✓</span> File extractions + pasted text will both be fed to agents
+                </div>
+              )}
+              {uploadedFiles.length > 0 && (
+                <div style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {uploadedFiles.map(f => (
+                    <span key={f.file.name} className="file-chip">
+                      {getFileType(f.file.name).icon} {f.file.name}
+                      <span style={{ color: 'var(--success)', marginLeft: 2 }}>✓</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Virtual CTO diagnostic */}
+            {diagStep === 0 && brief.length > 50 && (
+              <button className="btn btn-outline fade-up" style={{ width: '100%', justifyContent: 'center', marginBottom: 16 }}
+                onClick={runDiagnostic}>
+                ★ Get Virtual CTO Diagnostic
+              </button>
+            )}
+            {diagStep === 1 && (
+              <div className="fade-in" style={{ display: 'flex', gap: 12, padding: '14px 16px', background: 'var(--p-tint)', borderRadius: 8, marginBottom: 16, alignItems: 'flex-start' }}>
+                <Spinner size={16} />
+                <span style={{ fontSize: 13, color: 'var(--p)' }}>Virtual CTO is reading your brief…</span>
+              </div>
+            )}
+            {diagStep === 2 && diagnostic && (
+              <div className="fade-up" style={{ marginBottom: 16 }}>
+                <div style={{ background: 'var(--p-tint)', border: '1px solid var(--p-mid)', borderRadius: 8, padding: '14px 16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                    <span style={{ fontSize: 18 }}>★</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--p)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Virtual CTO Diagnostic</span>
+                  </div>
+                  <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--ink-2)' }}>{diagnostic}</p>
+                  {!confirmed && (
+                    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                      <button className="btn btn-primary btn-sm" onClick={() => setConfirmed(true)}>✓ Confirmed — proceed</button>
+                      <button className="btn btn-outline btn-sm" onClick={() => { setDiagStep(0); setDiagnostic(''); }}>Revise brief</button>
+                    </div>
+                  )}
+                  {confirmed && <div style={{ marginTop: 10, fontSize: 12, color: 'var(--success)' }}>✓ Brief confirmed</div>}
+                </div>
+              </div>
+            )}
+
+            {/* Value at stake */}
+            {brief.length > 30 && (
+              <div className="fade-up" style={{ background: '#FEF9E7', border: '1px solid #F5D76E', borderRadius: 8, padding: '12px 14px', marginBottom: 20, display: 'flex', gap: 10 }}>
+                <span style={{ fontSize: 16, flexShrink: 0 }}>💰</span>
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#856404', marginBottom: 2 }}>Estimated Value at Stake</div>
+                  <p style={{ fontSize: 12, color: '#71510A', lineHeight: 1.5 }}>Misaligned AI initiatives waste <strong style={{ color: 'var(--danger)' }}>$500K–$2.5M annually</strong>. Early assessment reduces risk by up to 68%.</p>
+                </div>
+              </div>
+            )}
+
+            <button className="btn btn-primary btn-lg" style={{ width: '100%', justifyContent: 'center' }}
+              disabled={!canSubmit}
+              onClick={() => onSubmit({ name, brief, docs: allDocs, role, uploadedFiles })}>
+              🚀 Deploy 3-Tier AI Swarm
+            </button>
+            <div style={{ display: 'flex', justify: 'center', gap: 20, marginTop: 10, justifyContent: 'center' }}>
+              {[
+                ['⏱', '~45s'],
+                ['🤖', '9 agents'],
+                ['📊', '19 dimensions'],
+                uploadedFiles.length > 0 ? ['📂', `${uploadedFiles.length} file${uploadedFiles.length > 1 ? 's' : ''} loaded`] : null,
+              ].filter(Boolean).map(([ic, t]) => (
+                <span key={t} style={{ fontSize: 11, color: uploadedFiles.length > 0 && t.includes('file') ? 'var(--success)' : 'var(--ink-faint)' }}>{ic} {t}</span>
+              ))}
+              ))}
+            </div>
+          </div>
+
+          {/* Right sidebar */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="card" style={{ padding: 18 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 12 }}>What happens next</div>
+              {[
+                ['◈', 'Student agents extract all entities', 'tier-student'],
+                ['○', 'Teacher agents debate findings', 'tier-teacher'],
+                ['★', 'Expert CTO synthesises decision', 'tier-expert'],
+                ['🗺', 'Knowledge graph maps connections', ''],
+                ['🔍', 'Gap questions fill blind spots', ''],
+                ['📊', 'Impact score calculated', ''],
+                ['🎯', 'Kill/Save/Invest decision', ''],
+              ].map(([ic, t, cls]) => (
+                <div key={t} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'flex-start' }}>
+                  <span style={{ fontSize: 13, flexShrink: 0, marginTop: 1 }}>{ic}</span>
+                  <span style={{ fontSize: 12, color: 'var(--ink-muted)', lineHeight: 1.4 }}>{t}</span>
+                </div>
+              ))}
+            </div>
+            <div className="card" style={{ padding: 18, background: 'var(--p-dark)', color: '#fff' }}>
+              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8, color: 'var(--accent)' }}>Why CXOs use this</div>
+              <p style={{ fontSize: 12, lineHeight: 1.6, opacity: 0.8 }}>Every company is pumping money into GenAI. But humans can only validate 10–20% of a project. Our swarm fills the remaining 80% — so your board makes decisions on evidence, not hope.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── STEP 2: 3-TIER SWARM ────────────────────────────────────────────────────
+function AgentNode({ agent, status, message, compact }) {
+  const tierClass = `tier-${agent.tier}`;
+  const isActive = status === 'active';
+  const isDone = status === 'done';
+  return (
+    <div className={`agent-card ${isActive ? 'active' : ''} ${isDone ? 'done' : ''}`}
+      style={{ background: isActive ? `${agent.color}08` : isDone ? 'var(--surface-2)' : 'var(--surface)', opacity: status === 'idle' ? 0.5 : 1 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ width: 28, height: 28, borderRadius: '50%', background: `${agent.color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: agent.color, flexShrink: 0, position: 'relative' }}>
+          {agent.glyph}
+          {isActive && <div style={{ position: 'absolute', inset: -2, borderRadius: '50%', border: `1.5px solid ${agent.color}`, animation: 'pulse 1.2s infinite' }} />}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 600, fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+            {agent.name}
+            <span className={`badge ${tierClass}`} style={{ fontSize: 9 }}>{agent.tier}</span>
+          </div>
+          <div style={{ fontSize: 10, color: 'var(--ink-faint)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{agent.role}</div>
+        </div>
+        <span className="agent-check" style={{ opacity: isDone ? 1 : 0, color: 'var(--success)', fontSize: 13 }}>✓</span>
+      </div>
+      {isActive && message && (
+        <div style={{ marginTop: 8, fontSize: 11, color: 'var(--ink-muted)', paddingLeft: 36, lineHeight: 1.5 }}>
+          {message}<span className="blinking" style={{ display: 'inline-block', width: 6, height: 11, background: 'var(--p)', marginLeft: 2, borderRadius: 1, verticalAlign: 'middle' }} />
+        </div>
+      )}
+      {isDone && message && (
+        <div style={{ marginTop: 6, fontSize: 11, color: 'var(--ink-muted)', paddingLeft: 36, lineHeight: 1.5 }}>{message}</div>
+      )}
+    </div>
+  );
+}
+
+function Step2Swarm({ project, onComplete }) {
+  const [agentStates, setAgentStates] = useState(() => {
+    const s = {};
+    D.ALL_AGENTS.forEach(a => { s[a.id] = { status: 'idle', message: '' }; });
+    return s;
+  });
+  const [feed, setFeed] = useState([]);
+  const [phase, setPhase] = useState('student'); // student | teacher | expert | done
+  const [expertVerdict, setExpertVerdict] = useState('');
+  const [expertLoading, setExpertLoading] = useState(false);
+  const [extractedData, setExtractedData] = useState({});
+  const feedRef = useRef(null);
+  const started = useRef(false);
+
+  const addFeed = useCallback((agent, text, type = 'message') => {
+    setFeed(prev => [...prev, { agent, text, type, ts: Date.now() }]);
+  }, []);
+
+  const setAgent = useCallback((id, status, message = '') => {
+    setAgentStates(prev => ({ ...prev, [id]: { status, message } }));
+  }, []);
+
+  useEffect(() => {
+    if (feedRef.current) feedRef.current.scrollTop = feedRef.current.scrollHeight;
+  }, [feed]);
+
+  // Run the 3-tier swarm with real Claude
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+
+    async function runSwarm() {
+      // ── PHASE 1: STUDENTS EXTRACT ──
+      setPhase('student');
+      addFeed('system', '▶ Phase 1: Student agents extracting knowledge…', 'system');
+
+      const hasRealDocs = project.uploadedFiles && project.uploadedFiles.length > 0;
+      const uploadedPMTypes = project.uploadedFiles
+        ? project.uploadedFiles.filter(f => f.pmType).map(f => f.pmType.label).join(', ')
+        : '';
+      const docContext = project.docs
+        ? (hasRealDocs
+            ? `REAL PROJECT DOCUMENTS (${project.uploadedFiles.map(f=>f.file.name).join(', ')}):\n${project.docs.slice(0, 6000)}`
+            : `SUPPORTING CONTEXT:\n${project.docs}`)
+        : 'No supporting documents provided.';
+      const pmDocsNote = uploadedPMTypes
+        ? `\nPM Documents available: ${uploadedPMTypes}. Extract fields specific to each document type.`
+        : '';
+
+      const studentPrompts = {
+        doc_reader: `You are extracting facts from real project documents.\n\nProject: ${project.name}\nBrief: ${project.brief}\n${pmDocsNote}\n\n${docContext}\n\nExtract: (1) project goal and success criteria, (2) key stakeholders and sponsors, (3) current state vs target state. Cite from the actual documents.`,
+        entity_extractor: `You are extracting entities from real project documents.\n\nProject: ${project.name}\nBrief: ${project.brief}\n${pmDocsNote}\n\n${docContext}\n\nExtract ALL explicitly mentioned: tech stack, team roles+counts, data sources, budget figures (exact amounts if given), timeline milestones, vendors. If a Risk Register or Budget doc is present, extract specific items.`,
+        data_profiler: `You are assessing data readiness from real project documents.\n\nProject: ${project.name}\nBrief: ${project.brief}\n${pmDocsNote}\n\n${docContext}\n\nFrom what is explicitly stated: data sources, volume, quality, latency, governance, labelling status. If a WBS or Schedule doc is present, note data-related work packages.`,
+        tech_scanner: `You are mapping technical architecture from real project documents.\n\nProject: ${project.name}\nBrief: ${project.brief}\n${pmDocsNote}\n\n${docContext}\n\nExtract: systems, integrations, MLOps tooling, infrastructure, CI/CD pipeline. If a SOW or Project Plan is present, extract technical deliverables and acceptance criteria.`,
+        risk_detector: `You are identifying risks from real project documents.\n\nProject: ${project.name}\nBrief: ${project.brief}\n${pmDocsNote}\n\n${docContext}\n\nIf a Risk Register is present, list the top 3 risks with probability and impact scores directly from it. Otherwise identify the top 3 risks from: ethics/bias, compliance, technical, talent, timeline. Quote specific text as evidence.`,
+      };
+
+      const sysPrompt = hasRealDocs
+        ? 'You are a specialist AI agent in a swarm analysing REAL uploaded project documents. Extract only what is explicitly stated or strongly implied. Cite specific details from the documents. 2–3 sentences max.'
+        : 'You are a specialist AI agent in a swarm. Extract only what is explicitly stated or strongly implied. 2–3 sentences max. Be factual, not evaluative.';
+      const extracted = {};
+
+      for (const agent of D.AGENT_TIERS.student) {
+        setAgent(agent.id, 'active', 'Reading documents…');
+        const result = await callClaude([{ role: 'user', content: studentPrompts[agent.id] }], null, sysPrompt);
+        extracted[agent.id] = result;
+        setAgent(agent.id, 'done', result.slice(0, 100) + (result.length > 100 ? '…' : ''));
+        addFeed(agent.id, result);
+        await new Promise(r => setTimeout(r, 200));
+      }
+      setExtractedData(extracted);
+
+      // ── PHASE 2: TEACHERS DEBATE ──
+      setPhase('teacher');
+      addFeed('system', '▶ Phase 2: Teacher agents debating…', 'system');
+
+      const context = Object.entries(extracted).map(([k, v]) => `${k}: ${v}`).join('\n');
+      const teacherPrompts = {
+        problem_analyst: `Based on this extraction, debate: Is this a well-scoped AI problem? What is unclear?\n${context}`,
+        feasibility_judge: `Challenge: Is the technical approach feasible? What assumptions could be wrong?\n${context}`,
+        value_estimator: `Assess: Is the ROI realistic? What value claims need validation?\n${context}`,
+        talent_assessor: `Scrutinise: Is the team actually capable of delivering this? What talent gaps exist?\n${context}`,
+      };
+
+      const teacherSys = hasRealDocs
+        ? `You are a senior analyst debating an AI project based on REAL uploaded documents${uploadedPMTypes ? ` including: ${uploadedPMTypes}` : ''}. Challenge assumptions, find weaknesses, cite evidence from the documents. 2–3 sentences, direct.`
+        : 'You are a senior analyst debating an AI project. Challenge assumptions, find weaknesses. 2–3 sentences, direct.';
+      const debates = {};
+
+      for (const agent of D.AGENT_TIERS.teacher) {
+        setAgent(agent.id, 'active', 'Debating…');
+        const result = await callClaude([{ role: 'user', content: teacherPrompts[agent.id] }], null, teacherSys);
+        debates[agent.id] = result;
+        setAgent(agent.id, 'done', result.slice(0, 100) + (result.length > 100 ? '…' : ''));
+        addFeed(agent.id, result);
+        await new Promise(r => setTimeout(r, 200));
+      }
+
+      // ── PHASE 3: EXPERT CTO ──
+      setPhase('expert');
+      setAgent('virtual_cto', 'active', 'Synthesising final decision…');
+      addFeed('system', '▶ Phase 3: Expert CTO synthesising…', 'system');
+      setExpertLoading(true);
+
+      const expertSys = 'You are a Virtual CTO — the final decision authority. Based on student extractions and teacher debates, write a 4-sentence synthesis: (1) what this project is, (2) strongest signal for investing, (3) single biggest risk, (4) preliminary verdict (INVEST / CONDITIONAL / KILL) with one-line rationale. Be decisive.';
+      const allContext = `STUDENT EXTRACTIONS:\n${context}\n\nTEACHER DEBATES:\n${Object.entries(debates).map(([k, v]) => `${k}: ${v}`).join('\n')}`;
+      const verdict = await callClaude([{ role: 'user', content: allContext }], null, expertSys);
+
+      setExpertVerdict(verdict);
+      setAgent('virtual_cto', 'done', verdict.slice(0, 120) + '…');
+      setExpertLoading(false);
+      addFeed('virtual_cto', verdict);
+
+      setPhase('done');
+      onComplete({ extracted, debates, verdict, extractedData: extracted });
+    }
+
+    runSwarm();
+  }, []);
+
+  const studentDone = D.AGENT_TIERS.student.every(a => agentStates[a.id]?.status === 'done');
+  const teacherDone = D.AGENT_TIERS.teacher.every(a => agentStates[a.id]?.status === 'done');
+
+  return (
+    <div style={{ height: 'calc(100vh - var(--topbar))', display: 'flex', overflow: 'hidden' }}>
+      {/* Left: agent tiers */}
+      <div style={{ width: 280, borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'var(--surface-2)' }}>
+        <div style={{ padding: '14px 14px 8px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>3-Tier Agent Swarm</div>
+          <div style={{ marginTop: 8, height: 3, background: 'var(--border)', borderRadius: 2, overflow: 'hidden' }}>
+            <div style={{ height: '100%', background: 'var(--p)', borderRadius: 2, transition: 'width 0.5s', width: `${(Object.values(agentStates).filter(s => s.status === 'done').length / D.ALL_AGENTS.length) * 100}%` }} />
+          </div>
+        </div>
+        <div style={{ flex: 1, overflow: 'auto', padding: 10 }}>
+          {/* Students */}
+          <div style={{ marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 2px', marginBottom: 6 }}>
+              <span className="badge tier-student" style={{ fontSize: 9 }}>STUDENT</span>
+              <span style={{ fontSize: 10, color: 'var(--ink-faint)' }}>Extract → facts</span>
+              {studentDone && <span style={{ color: 'var(--success)', fontSize: 11, marginLeft: 'auto' }}>✓</span>}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {D.AGENT_TIERS.student.map(a => (
+                <AgentNode key={a.id} agent={a} status={agentStates[a.id]?.status || 'idle'} message={agentStates[a.id]?.message} />
+              ))}
+            </div>
+          </div>
+          {/* Teachers */}
+          <div style={{ marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 2px', marginBottom: 6 }}>
+              <span className="badge tier-teacher" style={{ fontSize: 9 }}>TEACHER</span>
+              <span style={{ fontSize: 10, color: 'var(--ink-faint)' }}>Debate → challenge</span>
+              {teacherDone && <span style={{ color: 'var(--success)', fontSize: 11, marginLeft: 'auto' }}>✓</span>}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {D.AGENT_TIERS.teacher.map(a => (
+                <AgentNode key={a.id} agent={a} status={agentStates[a.id]?.status || 'idle'} message={agentStates[a.id]?.message} />
+              ))}
+            </div>
+          </div>
+          {/* Expert */}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 2px', marginBottom: 6 }}>
+              <span className="badge badge-purple" style={{ fontSize: 9 }}>EXPERT</span>
+              <span style={{ fontSize: 10, color: 'var(--ink-faint)' }}>Decide → verdict</span>
+            </div>
+            {D.AGENT_TIERS.expert.map(a => (
+              <AgentNode key={a.id} agent={a} status={agentStates[a.id]?.status || 'idle'} message={agentStates[a.id]?.message} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right: live feed */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {/* Feed header */}
+        <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>Live Analysis Feed</div>
+          <span className={`badge ${phase === 'done' ? 'badge-green' : 'badge-purple'}`}>
+            {phase === 'student' ? '⚡ Students extracting' : phase === 'teacher' ? '⚡ Teachers debating' : phase === 'expert' ? '⚡ Expert deciding' : '✓ Complete'}
+          </span>
+          {project.uploadedFiles && project.uploadedFiles.length > 0 && (
+            <span className="badge badge-green" style={{ fontSize: 10 }}>
+              📂 {project.uploadedFiles.length} file{project.uploadedFiles.length > 1 ? 's' : ''}
+              {uploadedPMTypes ? ` · ${project.uploadedFiles.filter(f=>f.pmType).length} PM docs` : ''}
+            </span>
+          )}
+          <div style={{ flex: 1 }} />
+          <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>{feed.filter(f => f.type !== 'system').length} / {D.ALL_AGENTS.length} agents</span>
+        </div>
+
+        {/* Messages */}
+        <div ref={feedRef} style={{ flex: 1, overflow: 'auto', padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {feed.length === 0 && (
+            <div style={{ textAlign: 'center', padding: 40, color: 'var(--ink-muted)' }}>
+              <Spinner size={32} /><p style={{ marginTop: 14 }}>Initialising swarm…</p>
+            </div>
+          )}
+          {feed.map((msg, i) => {
+            if (msg.type === 'system') return (
+              <div key={i} className="fade-up" style={{ textAlign: 'center', padding: '6px 0' }}>
+                <span style={{ fontSize: 11, color: 'var(--ink-faint)', background: 'var(--surface-3)', padding: '3px 12px', borderRadius: 20 }}>{msg.text}</span>
+              </div>
+            );
+            const agent = D.ALL_AGENTS.find(a => a.id === msg.agent);
+            if (!agent) return null;
+            const tierLabels = { student: { cls: 'tier-student', label: 'Extracted' }, teacher: { cls: 'tier-teacher', label: 'Debate' }, expert: { cls: 'badge-purple', label: 'Verdict' } };
+            const tl = tierLabels[agent.tier] || tierLabels.student;
+            return (
+              <div key={i} className="card fade-up" style={{ padding: '12px 16px', borderLeft: `3px solid ${agent.color}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                  <div style={{ width: 24, height: 24, borderRadius: '50%', background: `${agent.color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: agent.color, flexShrink: 0 }}>{agent.glyph}</div>
+                  <span style={{ fontWeight: 600, fontSize: 13 }}>{agent.name}</span>
+                  <span className={`badge ${tl.cls}`} style={{ fontSize: 9 }}>{tl.label}</span>
+                  {agent.tier === 'expert' && <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--ink-faint)' }}>Claude Sonnet</span>}
+                </div>
+                <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--ink-2)' }}>{msg.text}</p>
+              </div>
+            );
+          })}
+          {phase === 'done' && expertVerdict && (
+            <div className="card fade-up" style={{ padding: '16px 20px', background: 'linear-gradient(135deg, var(--p-tint), #fff)', border: '1px solid var(--p-mid)' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--p)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>★ Expert CTO — Final Synthesis</div>
+              <p style={{ fontSize: 14, lineHeight: 1.8, color: 'var(--ink-2)' }}>{expertVerdict}</p>
+              <button className="btn btn-primary" style={{ marginTop: 14 }} onClick={() => {}}>
+                Proceed to Knowledge Graph →
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── STEP 3: KNOWLEDGE GRAPH ─────────────────────────────────────────────────
+function KnowledgeGraph({ project, swarmData, onNext }) {
+  const [nodes, setNodes] = useState([]);
+  const [edges, setEdges] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [animPhase, setAnimPhase] = useState(0);
+  const svgRef = useRef(null);
+  const W = 800, H = 480;
+
+  const typeColors = { document: '#EDE9FE', tech: '#E0F2FE', team: '#E8F8F0', risk: '#FDEDEC', gap: '#FEF9E7', insight: '#F0FDF4' };
+  const typeStroke = { document: '#7C3AED', tech: '#0284C7', team: '#27AE60', risk: '#E74C3C', gap: '#E8B931', insight: '#27AE60' };
+
+  useEffect(() => {
+    const { nodes: rawNodes, edges: rawEdges } = D.generateGraphNodes(project.name, project.brief, project.docs);
+    // Force-directed layout simulation
+    const placed = rawNodes.map((n, i) => {
+      const cluster = { document: { cx: W/2, cy: H/2 }, tech: { cx: W*0.7, cy: H*0.3 }, team: { cx: W*0.3, cy: H*0.3 }, risk: { cx: W*0.75, cy: H*0.7 }, gap: { cx: W*0.25, cy: H*0.7 } };
+      const c = cluster[n.type] || { cx: W/2, cy: H/2 };
+      const angle = (i * 2.4) % (Math.PI * 2);
+      const r = 60 + Math.random() * 60;
+      return { ...n, x: c.cx + r * Math.cos(angle), y: c.cy + r * Math.sin(angle), visible: false };
+    });
+    // Animate nodes appearing one by one
+    placed.forEach((n, i) => {
+      setTimeout(() => {
+        setNodes(prev => prev.map((pn, pi) => pi === i ? { ...pn, visible: true } : pn));
+        if (i > 0) setEdges(prev => [...prev, ...(rawEdges.filter(e => e.target === n.id || e.source === n.id).map(e => ({ ...e, visible: true })))]);
+      }, 300 + i * 250);
+    });
+    setNodes(placed);
+    setEdges(rawEdges.map(e => ({ ...e, visible: false })));
+    setTimeout(() => setAnimPhase(1), 300 + placed.length * 250 + 500);
+  }, []);
+
+  const selNode = nodes.find(n => n.id === selected);
+
+  return (
+    <div style={{ height: 'calc(100vh - var(--topbar))', display: 'flex', overflow: 'hidden' }}>
+      {/* Graph */}
+      <div style={{ flex: 1, position: 'relative', background: 'var(--surface-2)' }}>
+        <div style={{ position: 'absolute', top: 14, left: 14, zIndex: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ background: 'var(--surface)', borderRadius: 8, padding: '6px 12px', boxShadow: 'var(--shadow)', fontSize: 12, fontWeight: 700 }}>
+            🗺 Knowledge Graph — {nodes.length} nodes · {edges.length} edges
+          </div>
+          {Object.entries(typeColors).slice(0, 4).map(([t, c]) => (
+            <div key={t} style={{ background: 'var(--surface)', borderRadius: 8, padding: '5px 10px', boxShadow: 'var(--shadow)', display: 'flex', alignItems: 'center', gap: 5, fontSize: 11 }}>
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: c, border: `1.5px solid ${typeStroke[t]}` }} />
+              <span style={{ color: 'var(--ink-muted)', textTransform: 'capitalize' }}>{t}</span>
+            </div>
+          ))}
+        </div>
+        <svg ref={svgRef} width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
+          {/* Edges */}
+          {edges.filter(e => e.visible).map((e, i) => {
+            const s = nodes.find(n => n.id === e.source);
+            const t = nodes.find(n => n.id === e.target);
+            if (!s || !t) return null;
+            return (
+              <line key={i} x1={s.x} y1={s.y} x2={t.x} y2={t.y}
+                stroke={e.weight > 1 ? '#5B2D8E' : 'var(--border-2)'} strokeWidth={e.weight > 1 ? 2 : 1}
+                opacity={e.weight > 1 ? 0.4 : 0.25}
+                className={e.weight > 1 ? 'graph-edge' : ''}
+                strokeDasharray={e.weight > 1 ? '5 4' : 'none'} />
+            );
+          })}
+          {/* Nodes */}
+          {nodes.filter(n => n.visible).map(n => {
+            const fill = typeColors[n.type] || '#F5F5F5';
+            const stroke = typeStroke[n.type] || '#999';
+            const isSelected = selected === n.id;
+            const r = n.type === 'document' ? 22 : n.type === 'risk' ? 18 : 15;
+            return (
+              <g key={n.id} className="graph-node" onClick={() => setSelected(n.id === selected ? null : n.id)}
+                style={{ animation: 'nodeAppear 0.4s ease both' }}>
+                {isSelected && <circle cx={n.x} cy={n.y} r={r + 8} fill="none" stroke="var(--p)" strokeWidth={1.5} strokeDasharray="4 3" />}
+                <circle cx={n.x} cy={n.y} r={r} fill={fill} stroke={isSelected ? 'var(--p)' : stroke} strokeWidth={isSelected ? 2 : 1.5} />
+                <text x={n.x} y={n.y + 1} textAnchor="middle" dominantBaseline="middle"
+                  style={{ fontSize: n.type === 'document' ? 12 : 10, fontWeight: 600, fill: stroke, fontFamily: 'DM Sans', pointerEvents: 'none' }}>
+                  {n.label.length > 10 ? n.label.slice(0, 9) + '…' : n.label}
+                </text>
+                <text x={n.x} y={n.y + r + 12} textAnchor="middle"
+                  style={{ fontSize: 8, fill: 'var(--ink-faint)', fontFamily: 'DM Sans', pointerEvents: 'none', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  {n.type}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        {selNode && (
+          <div className="fade-in" style={{ position: 'absolute', bottom: 20, left: 20, background: 'var(--surface)', borderRadius: 10, padding: '14px 16px', boxShadow: 'var(--shadow-md)', maxWidth: 280, border: `2px solid ${typeStroke[selNode.type] || 'var(--border)'}` }}>
+            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>{selNode.label}</div>
+            <div className="badge" style={{ background: typeColors[selNode.type], color: typeStroke[selNode.type], fontSize: 9, marginBottom: 8 }}>{selNode.type}</div>
+            <p style={{ fontSize: 12, color: 'var(--ink-muted)', lineHeight: 1.5 }}>
+              {selNode.type === 'risk' ? 'Risk signal detected from swarm analysis — requires targeted action.' : selNode.type === 'gap' ? 'Knowledge gap — gap-fill questions will address this.' : `Extracted by ${selNode.type === 'tech' ? 'Tech Scanner' : 'Doc Reader'} from project documents.`}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Right panel */}
+      <div style={{ width: 300, borderLeft: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Extraction Summary</div>
+          <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{nodes.length} entities mapped across {Object.keys(typeColors).length} categories</div>
+        </div>
+        <div style={{ flex: 1, overflow: 'auto', padding: 14 }}>
+          {Object.entries(typeColors).map(([type, bg]) => {
+            const typeNodes = nodes.filter(n => n.type === type && n.visible);
+            if (!typeNodes.length) return null;
+            return (
+              <div key={type} style={{ marginBottom: 14 }}>
+                <div style={{ display: 'flex', align: 'center', gap: 6, marginBottom: 6 }}>
+                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: bg, border: `1.5px solid ${typeStroke[type]}`, marginTop: 2 }} />
+                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{type}</span>
+                  <span className="badge badge-gray" style={{ fontSize: 9, marginLeft: 'auto' }}>{typeNodes.length}</span>
+                </div>
+                {typeNodes.map(n => (
+                  <div key={n.id} onClick={() => setSelected(n.id === selected ? null : n.id)}
+                    style={{ padding: '5px 10px', borderRadius: 6, marginBottom: 4, cursor: 'pointer', background: selected === n.id ? bg : 'transparent', border: `1px solid ${selected === n.id ? typeStroke[type] : 'transparent'}`, fontSize: 12, color: 'var(--ink-2)' }}>
+                    {n.label}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ padding: 14, borderTop: '1px solid var(--border)' }}>
+          <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={onNext}
+            disabled={nodes.filter(n => n.visible).length < 3}>
+            Fill Knowledge Gaps →
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── STEP 4: GAP FILL (ROLE-BASED) ───────────────────────────────────────────
+function Step4GapFill({ project, swarmData, onComplete }) {
+  const [role, setRole] = useState(project.role || 'cto');
+  const [qIdx, setQIdx] = useState(0);
+  const [questions, setQuestions] = useState([]);
+  const [aiQuestions, setAiQuestions] = useState([]);
+  const [answers, setAnswers] = useState({});
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [genLoading, setGenLoading] = useState(false);
+  const [phase, setPhase] = useState('role'); // role | filling | done
+  const [confidence, setConfidence] = useState(0);
+  const chatRef = useRef(null);
+
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [answers, loading]);
+
+  async function startGapFill() {
+    setGenLoading(true);
+    // Generate AI-powered gap questions based on swarm findings
+    const context = `Project: ${project.name}\nBrief: ${project.brief}\nSwarm verdict: ${swarmData?.verdict || 'Analysis complete'}\nRole: ${role}`;
+    const prompt = `Based on this AI project analysis, generate 4 targeted gap-fill questions for a ${role.toUpperCase()}. These should address the most critical unknowns identified by the swarm. Format: one question per line, no numbering, no preamble.\n\n${context}`;
+    const result = await callClaude([{ role: 'user', content: prompt }], null,
+      'Generate specific, answerable questions for an AI project intake. Each question targets one critical knowledge gap. Be direct and role-appropriate.');
+    const lines = result.split('\n').map(l => l.trim()).filter(l => l.length > 10 && !l.match(/^\d+\./)).slice(0, 4);
+    const combined = [...D.ROLE_QUESTIONS[role] || [], ...lines].slice(0, 5);
+    setQuestions(combined);
+    setGenLoading(false);
+    setPhase('filling');
+  }
+
+  async function sendAnswer(ans) {
+    const q = questions[qIdx];
+    if (!q) return;
+    const userAns = (ans || input || '').trim();
+    setAnswers(prev => ({ ...prev, [qIdx]: { q, a: userAns || '(skipped — agent will infer)' } }));
+    setInput('');
+    setLoading(true);
+    // AI follow-up
+    const followUp = await callClaude([
+      { role: 'user', content: q },
+      { role: 'assistant', content: userAns || 'I need to skip this — please use industry baseline.' },
+      { role: 'user', content: 'Acknowledge and note any inference you are making. 1 sentence.' }
+    ], null, 'You are the Gap Detector agent. Acknowledge the answer, infer what you can if skipped. 1 sentence only.');
+    setAnswers(prev => ({ ...prev, [qIdx]: { ...prev[qIdx], followUp } }));
+    setLoading(false);
+    const newConf = Math.min(95, Math.round(((qIdx + 1) / questions.length) * 80 + 15));
+    setConfidence(newConf);
+    if (qIdx < questions.length - 1) {
+      setQIdx(q => q + 1);
+    } else {
+      setPhase('done');
+    }
+  }
+
+  return (
+    <div style={{ height: 'calc(100vh - var(--topbar))', display: 'flex', overflow: 'hidden' }}>
+      {/* Left: sidebar */}
+      <div style={{ width: 260, borderRight: '1px solid var(--border)', background: 'var(--surface-2)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div style={{ padding: '16px 14px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>Gap Detector</div>
+          <ScoreRing score={confidence} size={80} color={confidence > 60 ? 'var(--success)' : 'var(--warn)'} label="Confidence" />
+          <p style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 10, lineHeight: 1.5 }}>
+            {confidence < 30 ? 'Low confidence — critical gaps remain' : confidence < 60 ? 'Moderate — some gaps agent-inferred' : 'Good coverage — reliable score'}
+          </p>
+        </div>
+        {/* Progress */}
+        <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 8, color: 'var(--ink-muted)' }}>Questions {Math.min(qIdx + 1, questions.length)}/{questions.length}</div>
+          {questions.map((q, i) => (
+            <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 6, alignItems: 'flex-start', opacity: i > qIdx && phase !== 'done' ? 0.4 : 1 }}>
+              <div style={{ width: 16, height: 16, borderRadius: '50%', background: answers[i] ? 'var(--success)' : i === qIdx && phase !== 'done' ? 'var(--p)' : 'var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 9, color: '#fff', marginTop: 1 }}>
+                {answers[i] ? '✓' : i + 1}
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--ink-muted)', lineHeight: 1.4 }}>{q.slice(0, 50)}{q.length > 50 ? '…' : ''}</div>
+            </div>
+          ))}
+        </div>
+        {/* Why this matters */}
+        <div style={{ padding: '12px 14px' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--p)', marginBottom: 6 }}>↓ Why this matters</div>
+          <p style={{ fontSize: 11, color: 'var(--ink-muted)', lineHeight: 1.5 }}>Humans validate 10–20% of the knowledge. Each answer raises confidence in the final score. Skipped questions are inferred from industry baselines — but human answers are better.</p>
+        </div>
+      </div>
+
+      {/* Right: chat */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {phase === 'role' ? (
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+            <div className="card-lg" style={{ padding: 32, maxWidth: 460, width: '100%', textAlign: 'center' }}>
+              <div style={{ fontSize: 28, marginBottom: 12 }}>◎</div>
+              <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Gap Detector Ready</h3>
+              <p style={{ color: 'var(--ink-muted)', fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
+                I'll ask {role === 'cto' ? 'CTO-level' : role === 'pm' ? 'PM-level' : 'engineering-level'} questions to fill the knowledge gaps our swarm identified. Select your role or start.
+              </p>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginBottom: 24 }}>
+                {[['cto', '★ CTO / VP'], ['pm', '◎ PM / PO'], ['engineer', '⬡ Engineer']].map(([r, l]) => (
+                  <button key={r} onClick={() => setRole(r)}
+                    className={`btn ${role === r ? 'btn-primary' : 'btn-outline'}`}>{l}</button>
+                ))}
+              </div>
+              <button className="btn btn-primary btn-lg" style={{ width: '100%', justifyContent: 'center' }}
+                onClick={startGapFill} disabled={genLoading}>
+                {genLoading ? <><Spinner size={16} color="#fff" /> Generating questions…</> : '▶ Start Gap Fill'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 16 }}>◎</span>
+              <span style={{ fontWeight: 700, fontSize: 14 }}>Gap Detector</span>
+              <span className="badge badge-amber" style={{ fontSize: 10 }}>Powered by Claude</span>
+              <div style={{ flex: 1 }} />
+              {phase === 'done' && <span className="badge badge-green">All questions answered</span>}
+            </div>
+            <div ref={chatRef} style={{ flex: 1, overflow: 'auto', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div className="msg-system fade-up">I'll ask {questions.length} questions to fill knowledge gaps. You can type or click Skip.</div>
+              {questions.slice(0, qIdx + (phase === 'done' ? 999 : 1)).map((q, i) => (
+                <React.Fragment key={i}>
+                  <div className="msg-ai fade-up" style={{ borderLeft: '2px solid var(--p)', paddingLeft: 14 }}>
+                    <span style={{ fontSize: 11, color: 'var(--p)', fontWeight: 600 }}>◎ Gap Detector · Q{i + 1}</span><br />
+                    {q}
+                  </div>
+                  {answers[i] && (
+                    <>
+                      <div className="msg-user fade-up">{answers[i].a}</div>
+                      {answers[i].followUp && <div className="msg-ai fade-up" style={{ fontSize: 12, opacity: 0.8 }}>{answers[i].followUp}</div>}
+                    </>
+                  )}
+                </React.Fragment>
+              ))}
+              {loading && <div className="msg-ai fade-in"><span style={{ animation: 'pulse 1s infinite' }}>● ● ●</span></div>}
+              {phase === 'done' && (
+                <div className="card fade-up" style={{ padding: '16px 20px', background: 'var(--p-tint)', border: '1px solid var(--p-mid)' }}>
+                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6, color: 'var(--p)' }}>✓ Gap fill complete</div>
+                  <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.6 }}>Assessment confidence: <strong>{confidence}%</strong>. {Object.keys(answers).length}/{questions.length} questions answered directly.</p>
+                  <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => onComplete({ answers, confidence })}>
+                    Calculate AI Impact Score →
+                  </button>
+                </div>
+              )}
+            </div>
+            {phase === 'filling' && !loading && (
+              <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)', display: 'flex', gap: 8 }}>
+                <input className="inp" style={{ flex: 1, fontSize: 13 }} value={input} onChange={e => setInput(e.target.value)}
+                  placeholder="Type your answer…"
+                  onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAnswer(); } }} />
+                <button className="btn btn-primary" onClick={() => sendAnswer()}>Send</button>
+                <button className="btn btn-outline" onClick={() => sendAnswer('')}>Skip</button>
+                <button className="btn btn-ghost" onClick={() => { const remaining = questions.length - qIdx - 1; for (let k = qIdx; k < questions.length; k++) { setAnswers(prev => ({ ...prev, [k]: { q: questions[k], a: '(skipped)' } })); } setQIdx(questions.length - 1); setPhase('done'); setConfidence(20); }}>Skip All</button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── STEP 5: AI IMPACT SCORE + KILL/SAVE ─────────────────────────────────────
+function Step5Score({ project, swarmData, gapData, onNext }) {
+  const [dims, setDims] = useState(D.DIMENSIONS.map(d => ({ ...d })));
+  const [pillarScores, setPillarScores] = useState(() => D.computePillarScores(D.DIMENSIONS));
+  const [overall, setOverall] = useState(() => D.getOverallScore(D.computePillarScores(D.DIMENSIONS)));
+  const [ctoChat, setCtoChat] = useState([]);
+  const [ctoInput, setCtoInput] = useState('');
+  const [ctoLoading, setCtoLoading] = useState(false);
+  const [decision, setDecision] = useState(null); // INVEST | CONDITIONAL | KILL
+  const [decisionReason, setDecisionReason] = useState('');
+  const [narrativeLoading, setNarrativeLoading] = useState(false);
+  const [narrative, setNarrative] = useState('');
+  const chatRef = useRef(null);
+  const verdict = D.getVerdict(overall);
+  const started = useRef(false);
+
+  function updateDim(id, val) {
+    const updated = dims.map(d => d.id === id ? { ...d, score: val } : d);
+    setDims(updated);
+    const ps = D.computePillarScores(updated);
+    setPillarScores(ps);
+    setOverall(D.getOverallScore(ps));
+  }
+
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [ctoChat, ctoLoading]);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    generateNarrative();
+  }, []);
+
+  async function generateNarrative() {
+    setNarrativeLoading(true);
+    const ctx = `Project: ${project.name}\nScore: ${overall}/100\nVerdict: ${verdict.label}\nTop pillar scores: ${D.PILLARS.map(p => `${p.name}: ${pillarScores[p.id]}`).join(', ')}\nSwarm verdict: ${swarmData?.verdict?.slice(0, 200) || 'N/A'}\nGap confidence: ${gapData?.confidence || 50}%`;
+    const result = await callClaude([{ role: 'user', content: ctx }], null,
+      'You are a Virtual CTO giving an executive verdict on an AI investment. Write 2 sentences: one strongest signal to invest, one key risk. Then state "Preliminary verdict: INVEST / CONDITIONAL / KILL" and 1-sentence rationale. Be decisive.');
+    setNarrative(result);
+    setNarrativeLoading(false);
+    // Seed CTO chat
+    setCtoChat([{ role: 'assistant', content: `I've reviewed the full swarm analysis. Score: ${overall}/100 — ${verdict.label}. ${result}\n\nAsk me anything about this assessment, or I can walk you through the kill/invest decision.` }]);
+  }
+
+  async function sendCtoMessage() {
+    if (!ctoInput.trim() || ctoLoading) return;
+    const msg = ctoInput.trim();
+    setCtoInput('');
+    setCtoChat(prev => [...prev, { role: 'user', content: msg }]);
+    setCtoLoading(true);
+    const context = `Project: ${project.name}, Score: ${overall}/100, Verdict: ${verdict.label}, Pillar scores: ${D.PILLARS.map(p => `${p.name}=${pillarScores[p.id]}`).join(', ')}`;
+    const result = await callClaude([
+      ...ctoChat.map(m => ({ role: m.role, content: m.content })),
+      { role: 'user', content: msg }
+    ], null, `You are a Virtual CTO advising on an AI investment. Context: ${context}. Be direct, concise, executive-level. Max 3 sentences.`);
+    setCtoChat(prev => [...prev, { role: 'assistant', content: result }]);
+    setCtoLoading(false);
+  }
+
+  async function makeDecision(d) {
+    setDecision(d);
+    setCtoLoading(true);
+    const result = await callClaude([{ role: 'user', content: `Generate a 2-sentence board-level rationale for the decision: ${d} on project "${project.name}" (score ${overall}/100). Include 1 condition if applicable.` }], null,
+      'You are a board-level CTO writing a decision rationale. Precise, defensible, 2 sentences maximum.');
+    setDecisionReason(result);
+    setCtoLoading(false);
+    setCtoChat(prev => [...prev, { role: 'assistant', content: `Decision locked: ${d}. ${result}` }]);
+  }
+
+  return (
+    <div style={{ height: 'calc(100vh - var(--topbar))', display: 'flex', overflow: 'hidden' }}>
+      {/* Left: score panel */}
+      <div style={{ flex: '0 0 420px', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {/* Score hero */}
+        <div className="score-hero" style={{ margin: 0, borderRadius: 0, flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+            <div style={{ textAlign: 'center' }}>
+              <div className="mono" style={{ fontSize: 56, fontWeight: 800, color: verdict.color === '#27AE60' ? '#4ade80' : verdict.color === '#E8B931' ? '#facc15' : '#f87171', lineHeight: 1 }}>{overall}</div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>/ 100</div>
+            </div>
+            <div style={{ flex: 1 }}>
+              <div className="mono" style={{ fontSize: 16, fontWeight: 700, color: verdict.color === '#27AE60' ? '#4ade80' : verdict.color === '#E8B931' ? '#facc15' : '#f87171', marginBottom: 4 }}>{verdict.icon} {verdict.label}</div>
+              {narrativeLoading
+                ? <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>Generating narrative…</div>
+                : <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', lineHeight: 1.5 }}>{narrative.slice(0, 120)}{narrative.length > 120 ? '…' : ''}</div>
+              }
+            </div>
+          </div>
+          {/* Pillar bars */}
+          <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+            {D.PILLARS.map(p => <PillarPill key={p.id} pillar={p} score={pillarScores[p.id] || 0} />)}
+          </div>
+        </div>
+
+        {/* Kill/Save decision */}
+        <div style={{ padding: '16px 16px 8px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 10 }}>CTO Decision</div>
+          {!decision ? (
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn btn-success btn-sm" style={{ flex: 1, justifyContent: 'center' }} onClick={() => makeDecision('INVEST')}>✅ INVEST</button>
+              <button className="btn btn-outline btn-sm" style={{ flex: 1, justifyContent: 'center', borderColor: 'var(--warn)', color: 'var(--warn)' }} onClick={() => makeDecision('CONDITIONAL')}>⚠️ CONDITIONAL</button>
+              <button className="btn btn-danger btn-sm" style={{ flex: 1, justifyContent: 'center' }} onClick={() => makeDecision('KILL')}>🛑 KILL</button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+              <span className="badge" style={{ background: decision === 'INVEST' ? '#E8F8F0' : decision === 'CONDITIONAL' ? '#FEF9E7' : '#FDEDEC', color: decision === 'INVEST' ? 'var(--success)' : decision === 'CONDITIONAL' ? 'var(--warn)' : 'var(--danger)', fontSize: 12, padding: '4px 12px' }}>{decision === 'INVEST' ? '✅' : decision === 'CONDITIONAL' ? '⚠️' : '🛑'} {decision}</span>
+              <p style={{ fontSize: 12, color: 'var(--ink-muted)', lineHeight: 1.5 }}>{decisionReason}</p>
+              <button className="btn btn-ghost btn-sm" onClick={() => { setDecision(null); setDecisionReason(''); }}>↩</button>
+            </div>
+          )}
+        </div>
+
+        {/* Radar */}
+        <div style={{ flex: 1, overflow: 'auto', padding: '12px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+          <RadarChart pillarScores={pillarScores} size={240} />
+        </div>
+
+        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)' }}>
+          <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={() => onNext({ pillarScores, overall, decision, decisionReason, narrative })}>
+            See Causal Actions →
+          </button>
+        </div>
+      </div>
+
+      {/* Right: dimension sliders + CTO chat */}
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+        {/* Dimension sliders */}
+        <div style={{ flex: '0 0 340px', borderRight: '1px solid var(--border)', overflow: 'auto', padding: '14px 14px' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 12, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Dimension Scores — slide to recalculate</div>
+          {D.PILLARS.map(pillar => {
+            const pillarDims = dims.filter(d => d.pillar === pillar.id);
+            return (
+              <div key={pillar.id} style={{ marginBottom: 18 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: pillar.color }} />
+                  <span style={{ fontSize: 11, fontWeight: 700, color: pillar.color }}>{pillar.name}</span>
+                  <span className="mono" style={{ fontSize: 11, color: 'var(--ink-faint)', marginLeft: 'auto' }}>{pillarScores[pillar.id]}</span>
+                </div>
+                {pillarDims.map(d => (
+                  <div key={d.id} style={{ marginBottom: 10, paddingLeft: 14 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: d.risk === 'high' ? 'var(--danger)' : d.risk === 'medium' ? 'var(--warn)' : 'var(--success)', display: 'inline-block' }} />
+                        <span style={{ fontSize: 12, color: 'var(--ink-2)' }}>{d.name}</span>
+                      </div>
+                      <span className="mono" style={{ fontSize: 11, color: 'var(--ink-faint)' }}>{d.score.toFixed(1)}</span>
+                    </div>
+                    <input type="range" min={1} max={5} step={0.1} value={d.score}
+                      onChange={e => updateDim(d.id, parseFloat(e.target.value))}
+                      style={{ accentColor: pillar.color }} />
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* CTO Chat */}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 18 }}>★</span>
+            <span style={{ fontWeight: 700, fontSize: 14 }}>Virtual CTO</span>
+            <span className="badge badge-purple" style={{ fontSize: 10 }}>Claude Sonnet</span>
+            <div style={{ flex: 1 }} />
+            <span style={{ fontSize: 11, color: 'var(--ink-faint)' }}>Ask me anything</span>
+          </div>
+          <div ref={chatRef} style={{ flex: 1, overflow: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {ctoChat.length === 0 && narrativeLoading && (
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'var(--ink-muted)' }}>
+                <Spinner /><span>Virtual CTO is analysing…</span>
+              </div>
+            )}
+            {ctoChat.map((m, i) => (
+              <div key={i} className={`${m.role === 'user' ? 'msg-user' : 'msg-ai'} fade-up`}>{m.content}</div>
+            ))}
+            {ctoLoading && <div className="msg-ai fade-in"><span style={{ animation: 'pulse 1s infinite', color: 'var(--ink-faint)' }}>● ● ●</span></div>}
+          </div>
+          {/* Suggested prompts */}
+          <div style={{ padding: '8px 16px', display: 'flex', gap: 6, flexWrap: 'wrap', borderTop: '1px solid var(--border)', background: 'var(--surface-2)' }}>
+            {['Why is my talent score low?', 'What\'s the biggest risk?', 'Compare to industry benchmark', 'Should I kill this?'].map(p => (
+              <button key={p} className="btn btn-outline btn-sm" style={{ fontSize: 11 }} onClick={() => { setCtoInput(p); }}>
+                {p}
+              </button>
+            ))}
+          </div>
+          <div style={{ padding: '10px 14px', borderTop: '1px solid var(--border)', display: 'flex', gap: 8 }}>
+            <input className="inp" style={{ flex: 1, fontSize: 13 }} value={ctoInput}
+              onChange={e => setCtoInput(e.target.value)} placeholder="Ask the Virtual CTO…"
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCtoMessage(); } }} />
+            <button className="btn btn-primary" onClick={sendCtoMessage} disabled={ctoLoading || !ctoInput.trim()}>Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── STEP 6: CAUSAL ACTIONS ───────────────────────────────────────────────────
+function Step6Actions({ scoreData, onNext }) {
+  const [plan, setPlan] = useState([]);
+  const [expanded, setExpanded] = useState(null);
+  const [aiReasons, setAiReasons] = useState({});
+  const [loading, setLoading] = useState({});
+
+  const priorityColor = { Critical: 'var(--danger)', High: 'var(--warn)', Medium: 'var(--info)' };
+
+  async function getWhy(action) {
+    if (aiReasons[action.id] || loading[action.id]) return;
+    setLoading(prev => ({ ...prev, [action.id]: true }));
+    const result = await callClaude([{ role: 'user', content: `For project with score ${scoreData?.overall || 70}/100, explain in 2 sentences why "${action.title}" is a priority action for the ${action.pillar} pillar. Be specific about expected impact.` }], null,
+      'You are an AI investment advisor. Explain an action recommendation concisely. 2 sentences, specific, avoid fluff.');
+    setAiReasons(prev => ({ ...prev, [action.id]: result }));
+    setLoading(prev => ({ ...prev, [action.id]: false }));
+  }
+
+  const totalLift = plan.reduce((s, id) => s + (D.RECOMMENDED_ACTIONS.find(a => a.id === id)?.lift || 0), 0);
+
+  return (
+    <div style={{ height: 'calc(100vh - var(--topbar))', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      {/* Header */}
+      <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0 }}>
+        <h3 style={{ fontWeight: 700, fontSize: 15 }}>Causal Actions — ranked by score lift per dollar</h3>
+        {plan.length > 0 && (
+          <div className="badge badge-green" style={{ fontSize: 11 }}>
+            {plan.length} actions selected · +{totalLift} pts projected lift
+          </div>
+        )}
+        <div style={{ flex: 1 }} />
+        <button className="btn btn-primary" onClick={() => onNext({ plan })}>Open Board Dashboard →</button>
+      </div>
+
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+        {/* Actions list */}
+        <div style={{ flex: 1, overflow: 'auto', padding: '16px 20px' }}>
+          {D.RECOMMENDED_ACTIONS.map((action, i) => (
+            <div key={action.id} className="card fade-up" style={{ marginBottom: 10, overflow: 'hidden', borderLeft: `3px solid ${priorityColor[action.priority] || 'var(--border)'}`, animationDelay: `${i * 60}ms` }}>
+              <div style={{ padding: '12px 16px' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                  <div style={{ flexShrink: 0, width: 24, height: 24, borderRadius: '50%', background: `${priorityColor[action.priority] || 'var(--border)'}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: priorityColor[action.priority], marginTop: 1 }}>{i + 1}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 5 }}>{action.title}</div>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <span className="badge" style={{ background: `${priorityColor[action.priority]}18`, color: priorityColor[action.priority], fontSize: 10 }}>{action.priority}</span>
+                      <span className="badge badge-green" style={{ fontSize: 10 }}>+{action.lift} pts</span>
+                      <span className="badge badge-gray" style={{ fontSize: 10 }}>Cost: {action.cost}</span>
+                      <span className="badge badge-gray" style={{ fontSize: 10 }}>⏱ {action.days}d</span>
+                      <span className="badge badge-purple" style={{ fontSize: 10 }}>{action.pillar}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                    <button className="btn btn-ghost btn-sm" onClick={() => { setExpanded(expanded === action.id ? null : action.id); if (!aiReasons[action.id]) getWhy(action); }} style={{ fontSize: 11 }}>
+                      {expanded === action.id ? 'Hide' : 'Why?'}
+                    </button>
+                    <button className="btn btn-sm"
+                      style={{ background: plan.includes(action.id) ? 'var(--success)' : 'var(--p-tint)', color: plan.includes(action.id) ? '#fff' : 'var(--p)', border: 'none', fontSize: 11 }}
+                      onClick={() => setPlan(prev => prev.includes(action.id) ? prev.filter(x => x !== action.id) : [...prev, action.id])}>
+                      {plan.includes(action.id) ? '✓ In Plan' : '+ Add'}
+                    </button>
+                  </div>
+                </div>
+                {expanded === action.id && (
+                  <div className="fade-up" style={{ marginTop: 10, paddingLeft: 34 }}>
+                    <div style={{ background: 'var(--surface-2)', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: 'var(--ink-muted)', lineHeight: 1.7 }}>
+                      {loading[action.id] ? <><Spinner size={14} /> Loading AI rationale…</> : (aiReasons[action.id] || action.why)}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Right summary */}
+        <div style={{ width: 260, borderLeft: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>
+            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 12 }}>Selected Plan</div>
+            {plan.length === 0 ? (
+              <p style={{ fontSize: 12, color: 'var(--ink-faint)', lineHeight: 1.5 }}>Add actions to your plan to see projected impact.</p>
+            ) : (
+              <>
+                <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
+                  <div style={{ textAlign: 'center', flex: 1 }}>
+                    <div className="mono" style={{ fontSize: 28, fontWeight: 700, color: 'var(--success)' }}>+{totalLift}</div>
+                    <div style={{ fontSize: 10, color: 'var(--ink-faint)' }}>pts lift</div>
+                  </div>
+                  <div style={{ textAlign: 'center', flex: 1 }}>
+                    <div className="mono" style={{ fontSize: 28, fontWeight: 700, color: 'var(--p)' }}>{plan.length}</div>
+                    <div style={{ fontSize: 10, color: 'var(--ink-faint)' }}>actions</div>
+                  </div>
+                </div>
+                {plan.map(id => {
+                  const a = D.RECOMMENDED_ACTIONS.find(x => x.id === id);
+                  return a ? (
+                    <div key={id} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'flex-start' }}>
+                      <span style={{ color: 'var(--success)', fontSize: 12, flexShrink: 0, marginTop: 1 }}>✓</span>
+                      <span style={{ fontSize: 12, color: 'var(--ink-2)', lineHeight: 1.4 }}>{a.title}</span>
+                    </div>
+                  ) : null;
+                })}
+              </>
+            )}
+          </div>
+          <div style={{ padding: '14px 16px' }}>
+            <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 10, color: 'var(--ink-muted)' }}>HOW SCORE LIFTS</div>
+            {D.PILLARS.map(p => {
+              const lift = plan.reduce((s, id) => {
+                const a = D.RECOMMENDED_ACTIONS.find(x => x.id === id);
+                return s + (a?.pillar === p.name ? a.lift : 0);
+              }, 0);
+              if (!lift) return null;
+              return (
+                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{p.name}</span>
+                  <span className="mono" style={{ fontSize: 12, color: 'var(--success)', fontWeight: 600 }}>+{lift}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── STEP 7: BOARD PORTFOLIO DASHBOARD ───────────────────────────────────────
+function Step7Board({ currentProject, scoreData, actionData }) {
+  const [scenario, setScenario] = useState('base');
+  const [activeTab, setActiveTab] = useState('portfolio');
+  const [budget, setBudget] = useState(1.0);
+  const [timeline, setTimeline] = useState(7);
+  const [execSummary, setExecSummary] = useState('');
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const started = useRef(false);
+
+  const allProjects = D.EXAMPLE_PROJECTS.map(p =>
+    p.id === 'gtc' ? { ...p, score: scoreData?.overall || p.score, verdict: D.getVerdict(scoreData?.overall || p.score).label } : p
+  );
+
+  const adjustedScore = Math.min(100, Math.round((scoreData?.overall || 70) + (budget - 1) * 10 + (7 - timeline) * 0.5));
+  const adjustedROI = Math.round(175 + (budget - 1) * 45);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    generateExecSummary();
+  }, []);
+
+  async function generateExecSummary() {
+    setSummaryLoading(true);
+    const projectLines = allProjects.map(p => `${p.name}: ${p.score}/100 — ${p.verdict}`).join('\n');
+    const result = await callClaude([{ role: 'user', content: `Write a 4-sentence board investment summary for this AI portfolio:\n${projectLines}\n\nInclude: (1) portfolio-level recommendation, (2) which project to prioritise, (3) which to kill or pause, (4) one board-level condition.` }], null,
+      'You are a CTO writing a board investment memo. Be executive-level, specific, data-driven. 4 sentences maximum.');
+    setExecSummary(result);
+    setSummaryLoading(false);
+  }
+
+  const verdictBg = { INVEST: 'linear-gradient(135deg,#1a4d2e,#0d2b1a)', CONDITIONAL: 'linear-gradient(135deg,#4d3a00,#2a2000)', KILL: 'linear-gradient(135deg,#4d1a1a,#2a0d0d)' };
+  const currentVerdict = D.getVerdict(adjustedScore);
+
+  return (
+    <div style={{ height: 'calc(100vh - var(--topbar))', display: 'flex', flexDirection: 'column', overflow: 'auto', background: 'var(--surface-2)' }}>
+      {/* Score banner */}
+      <div style={{ background: verdictBg[currentVerdict.label] || verdictBg.CONDITIONAL, margin: '16px 20px 0', borderRadius: 12, padding: '20px 24px', color: '#fff', display: 'flex', alignItems: 'center', gap: 24, flexShrink: 0 }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 6 }}>Board Investment Dashboard · {currentProject?.name}</div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 14 }}>
+            <span className="mono" style={{ fontSize: 56, fontWeight: 800, color: '#fff', lineHeight: 1 }}>{adjustedScore}</span>
+            <div>
+              <div className="mono" style={{ fontSize: 14, color: currentVerdict.color === '#27AE60' ? '#4ade80' : currentVerdict.color === '#E8B931' ? '#facc15' : '#f87171', fontWeight: 700 }}>{currentVerdict.icon} {currentVerdict.label}</div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>5-pillar weighted assessment</div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 14 }}>
+            {D.PILLARS.map(p => (
+              <div key={p.id} style={{ flex: 1 }}>
+                <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.35)', marginBottom: 4, textTransform: 'uppercase' }}>{p.name.split(' ')[0]}</div>
+                <div style={{ height: 3, background: 'rgba(255,255,255,0.12)', borderRadius: 2, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${scoreData?.pillarScores?.[p.id] || p.benchmark}%`, background: p.color, borderRadius: 2 }} />
+                </div>
+                <div className="mono" style={{ fontSize: 9, color: 'rgba(255,255,255,0.35)', marginTop: 3 }}>{scoreData?.pillarScores?.[p.id] || p.benchmark}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Decision box */}
+        {scoreData?.decision && (
+          <div style={{ width: 200, background: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: '16px', textAlign: 'center', border: `1px solid ${D.getVerdict(adjustedScore).color}40`, flexShrink: 0 }}>
+            <div style={{ fontSize: 28, marginBottom: 6 }}>{D.getVerdict(adjustedScore).icon}</div>
+            <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: D.getVerdict(adjustedScore).color === '#27AE60' ? '#4ade80' : D.getVerdict(adjustedScore).color === '#E8B931' ? '#facc15' : '#f87171' }}>{scoreData.decision}</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 6, lineHeight: 1.4 }}>{scoreData.decisionReason?.slice(0, 80)}…</div>
+          </div>
+        )}
+      </div>
+
+      {/* KPIs */}
+      <div style={{ display: 'flex', margin: '12px 20px', background: 'var(--surface)', borderRadius: 10, border: '1px solid var(--border)', overflow: 'hidden', flexShrink: 0 }}>
+        {[['📈', 'Projected ROI', `${adjustedROI}%`], ['🎯', 'Success Probability', '81%'], ['⏱', 'Time to Value', `${timeline}mo`], ['💰', 'Payback Period', '4mo'], ['💵', 'Total Impact', '$861K']].map(([ic, l, v], i, arr) => (
+          <div key={l} style={{ flex: 1, padding: '14px 16px', borderRight: i < arr.length - 1 ? '1px solid var(--border)' : 'none', textAlign: 'center' }}>
+            <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginBottom: 4 }}>{ic} {l}</div>
+            <div className="mono" style={{ fontSize: 22, fontWeight: 700 }}>{v}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Scenario sliders */}
+      <div style={{ margin: '0 20px 14px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '16px 20px', flexShrink: 0 }}>
+        <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 12 }}>⚙ Scenario Modeling</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          {[['Budget multiplier', 0.5, 2, 0.1, budget, setBudget, v => `${v.toFixed(1)}x`], ['Timeline (months)', 3, 18, 1, timeline, setTimeline, v => `${v}mo`]].map(([l, mn, mx, st, val, set, fmt]) => (
+            <div key={l}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 600 }}>{l}</span>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--p)' }}>{fmt(val)}</span>
+              </div>
+              <input type="range" min={mn} max={mx} step={st} value={val} onChange={e => set(parseFloat(e.target.value))} />
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 12, padding: '10px 14px', background: 'var(--p-tint)', borderRadius: 8, display: 'flex', gap: 24 }}>
+          <span style={{ fontSize: 13 }}>Adjusted Score: <strong className="mono" style={{ color: 'var(--p)' }}>{adjustedScore}/100</strong></span>
+          <span style={{ fontSize: 13 }}>ROI: <strong className="mono" style={{ color: 'var(--success)' }}>{adjustedROI}%</strong></span>
+          <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>vs base: <span className="mono" style={{ color: adjustedScore >= (scoreData?.overall || 70) ? 'var(--success)' : 'var(--danger)' }}>{adjustedScore >= (scoreData?.overall || 70) ? '+' : ''}{adjustedScore - (scoreData?.overall || 70)} pts</span></span>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ margin: '0 20px', flexShrink: 0 }}>
+        <div className="tabs" style={{ background: 'var(--surface)', borderRadius: '8px 8px 0 0', border: '1px solid var(--border)', borderBottom: 'none' }}>
+          {[['portfolio', '📊 Portfolio'], ['exec_summary', '★ Exec Summary'], ['memo', '📝 Investment Memo']].map(([id, l]) => (
+            <button key={id} className={`tab ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <div style={{ margin: '0 20px 20px', background: 'var(--surface)', border: '1px solid var(--border)', borderTop: 'none', borderRadius: '0 0 8px 8px', padding: '20px', flexShrink: 0 }}>
+        {activeTab === 'portfolio' && (
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 14 }}>All Projects in Pipeline</div>
+            {/* Header */}
+            <div className="portfolio-row" style={{ background: 'var(--surface-3)', borderRadius: '6px 6px 0 0', padding: '8px 20px' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Project</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)', textAlign: 'center' }}>Score</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)' }}>Verdict</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)' }}>Status</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)' }}>Top Risk</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-faint)' }}>Pillar Bars</div>
+            </div>
+            {allProjects.map(p => {
+              const v = D.getVerdict(p.score);
+              return (
+                <div key={p.id} className="portfolio-row">
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{p.name}</div>
+                    <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 1 }}>{p.brief.slice(0, 60)}…</div>
+                  </div>
+                  <div style={{ textAlign: 'center' }}>
+                    <ScoreRing score={p.score} size={44} color={v.color} />
+                  </div>
+                  <div>
+                    <span className="badge" style={{ background: v.bg, color: v.color }}>{v.icon} {v.label}</span>
+                  </div>
+                  <div>
+                    <span className="badge" style={{ background: p.status === 'active' ? '#E8F8F0' : '#FDEDEC', color: p.status === 'active' ? 'var(--success)' : 'var(--danger)' }}>
+                      {p.status === 'active' ? '● Active' : '⚠ At Risk'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                    {p.score < 55 ? 'No executive sponsor' : p.score < 75 ? 'Data latency risk' : 'Ethics framework'}
+                  </div>
+                  <div style={{ display: 'flex', gap: 2 }}>
+                    {D.PILLARS.map(pl => (
+                      <div key={pl.id} style={{ width: 20, height: 4, background: pl.color, borderRadius: 2, opacity: (p.pillarScores?.[pl.id] || 50) / 100 }} />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {activeTab === 'exec_summary' && (
+          <div style={{ maxWidth: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+              <span style={{ fontSize: 20 }}>★</span>
+              <div style={{ fontWeight: 700, fontSize: 16 }}>AI Portfolio — Board Executive Summary</div>
+              <span className="badge badge-purple" style={{ fontSize: 10 }}>Claude Sonnet · Live</span>
+            </div>
+            {summaryLoading ? (
+              <div style={{ display: 'flex', gap: 10, color: 'var(--ink-muted)', alignItems: 'center' }}>
+                <Spinner /> Generating board summary…
+              </div>
+            ) : (
+              <div style={{ fontSize: 14, lineHeight: 1.8, color: 'var(--ink-2)' }}>{execSummary}</div>
+            )}
+            <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+              <button className="btn btn-outline btn-sm" onClick={generateExecSummary}>↻ Regenerate</button>
+              <button className="btn btn-outline btn-sm" onClick={() => { navigator.clipboard?.writeText(execSummary).catch(() => {}); alert('Copied to clipboard'); }}>📋 Copy</button>
+              <button className="btn btn-primary btn-sm" onClick={() => alert('Board presentation link: aim.app/board/abc123 (demo)')}>🔗 Share to Board</button>
+            </div>
+          </div>
+        )}
+        {activeTab === 'memo' && (
+          <div style={{ maxWidth: 700 }}>
+            <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16, letterSpacing: '-0.02em' }}>Investment Recommendation Memo</h3>
+            {[['✅ Why Invest', 'var(--success)', 'Strong data foundation (5-year clean history), adequate team resourcing, and well-defined problem with measurable KPIs. Executive sponsorship from CCO reduces adoption risk significantly.'], ['⚠ Key Risks', 'var(--danger)', 'Latency architecture not suited for real-time decisions. Ethics/bias framework absent — regulatory exposure across 14 markets. Citizen DS gap creates single points of failure in the team.'], ['📋 Conditions Before Funding', 'var(--warn)', '1. Implement bias detection framework (30 days, ~$40K)\n2. Define real-time SLA and select streaming architecture\n3. Establish 12-month OKR framework beyond FP rate']].map(([h, c, t]) => (
+              <div key={h} style={{ marginBottom: 18 }}>
+                <div style={{ fontWeight: 700, fontSize: 14, color: c, marginBottom: 6 }}>{h}</div>
+                <p style={{ fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.7, whiteSpace: 'pre-line' }}>{t}</p>
+              </div>
+            ))}
+            <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
+              <button className="btn btn-outline" onClick={() => alert('PDF export (demo mode)')}>📄 Export PDF</button>
+              <button className="btn btn-primary" onClick={() => alert('Board deck generated (demo)')}>📊 Generate Board Deck</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── FLOATING CHAT WIDGET ─────────────────────────────────────────────────────
+function FloatingAdvisor({ step, project, scoreData }) {
+  const [open, setOpen] = useState(false);
+  const [msgs, setMsgs] = useState([{ role: 'assistant', content: 'Hi! I\'m your AI Investment Advisor, powered by Claude. Ask me anything about this assessment.' }]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const bodyRef = useRef(null);
+
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [msgs]);
+
+  async function send() {
+    if (!input.trim() || loading) return;
+    const msg = input.trim();
+    setInput('');
+    setMsgs(prev => [...prev, { role: 'user', content: msg }]);
+    setLoading(true);
+    const ctx = `Project: ${project?.name || 'unknown'}, Step: ${step}, Score: ${scoreData?.overall || 'N/A'}, Decision: ${scoreData?.decision || 'pending'}`;
+    const result = await callClaude([...msgs, { role: 'user', content: msg }], null,
+      `You are an AI Investment Advisor embedded in the AI Impact Model. Context: ${ctx}. Be concise, direct, executive-level. 3 sentences max.`);
+    setMsgs(prev => [...prev, { role: 'assistant', content: result }]);
+    setLoading(false);
+  }
+
+  if (step < 2) return null;
+
+  return (
+    <div style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 9999 }}>
+      {open ? (
+        <div className="fade-in" style={{ width: 360, height: 500, background: 'var(--surface)', borderRadius: 16, boxShadow: 'var(--shadow-lg)', display: 'flex', flexDirection: 'column', border: '1px solid var(--border)' }}>
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--p)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>⬡</div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 13 }}>AI Advisor</div>
+              <div style={{ fontSize: 10, color: 'var(--success)' }}>● Claude-powered</div>
+            </div>
+            <button style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-muted)', fontSize: 18, lineHeight: 1 }} onClick={() => setOpen(false)}>×</button>
+          </div>
+          <div ref={bodyRef} style={{ flex: 1, overflow: 'auto', padding: '14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {msgs.map((m, i) => (
+              <div key={i} className={m.role === 'user' ? 'msg-user' : 'msg-ai'}>{m.content}</div>
+            ))}
+            {loading && <div className="msg-ai"><span style={{ animation: 'pulse 1s infinite' }}>● ● ●</span></div>}
+          </div>
+          <div style={{ padding: '10px 12px', borderTop: '1px solid var(--border)', display: 'flex', gap: 8 }}>
+            <input className="inp" style={{ flex: 1, fontSize: 13 }} value={input} onChange={e => setInput(e.target.value)} placeholder="Ask anything…" onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
+            <button className="btn btn-primary btn-sm" onClick={send} disabled={loading || !input.trim()}>Send</button>
+          </div>
+        </div>
+      ) : (
+        <button onClick={() => setOpen(true)} style={{ width: 50, height: 50, borderRadius: '50%', background: 'var(--p)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 20px rgba(91,45,142,0.4)', transition: 'all 0.2s' }} title="AI Advisor">⬡</button>
+      )}
+    </div>
+  );
+}
+
+// ─── APP ROOT ─────────────────────────────────────────────────────────────────
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{"primaryColor":"#5B2D8E","accentColor":"#E8B931","animSpeed":"normal"}/*EDITMODE-END*/;
+
+function App() {
+  const [authed, setAuthed] = useState(() => sessionStorage.getItem('aim_auth') === 'true');
+  const [step, setStep] = useState(1);
+  const [maxStep, setMaxStep] = useState(1);
+  const [project, setProject] = useState(null);
+  const [swarmData, setSwarmData] = useState(null);
+  const [gapData, setGapData] = useState(null);
+  const [scoreData, setScoreData] = useState(null);
+  const [actionData, setActionData] = useState(null);
+
+  function advance(n, data) {
+    setStep(n);
+    setMaxStep(prev => Math.max(prev, n));
+  }
+
+  if (!authed) return <Auth onAuth={() => setAuthed(true)} />;
+
+  return (
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <TopBar
+        step={step} maxStep={maxStep}
+        projectName={project?.name}
+        score={scoreData?.overall}
+        onStep={n => n <= maxStep && setStep(n)}
+        onNew={() => { if (confirm('Start a new assessment?')) { setProject(null); setSwarmData(null); setGapData(null); setScoreData(null); setActionData(null); setStep(1); setMaxStep(1); } }}
+        onSignOut={() => { sessionStorage.removeItem('aim_auth'); setAuthed(false); }}
+      />
+      <div style={{ flex: 1, overflow: 'hidden' }}>
+        {step === 1 && (
+          <Step1Brief onSubmit={p => { setProject(p); advance(2); }} />
+        )}
+        {step === 2 && project && (
+          <Step2Swarm project={project} onComplete={data => { setSwarmData(data); advance(3); }} />
+        )}
+        {step === 3 && (
+          <KnowledgeGraph project={project} swarmData={swarmData} onNext={() => advance(4)} />
+        )}
+        {step === 4 && (
+          <Step4GapFill project={project} swarmData={swarmData} onComplete={data => { setGapData(data); advance(5); }} />
+        )}
+        {step === 5 && (
+          <Step5Score project={project} swarmData={swarmData} gapData={gapData} onNext={data => { setScoreData(data); advance(6); }} />
+        )}
+        {step === 6 && (
+          <Step6Actions scoreData={scoreData} onNext={data => { setActionData(data); advance(7); }} />
+        )}
+        {step === 7 && (
+          <Step7Board currentProject={project} scoreData={scoreData} actionData={actionData} />
+        )}
+      </div>
+      <FloatingAdvisor step={step} project={project} scoreData={scoreData} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<template id="__bundler_thumbnail">
+<svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+  <rect width="120" height="80" fill="#3D1A6E"/>
+  <text x="60" y="28" text-anchor="middle" font-size="10" fill="#E8B931" font-weight="700" font-family="sans-serif">AI IMPACT</text>
+  <text x="60" y="42" text-anchor="middle" font-size="18" fill="#fff" font-weight="800" font-family="monospace">AIM</text>
+  <text x="60" y="56" text-anchor="middle" font-size="7" fill="rgba(255,255,255,0.4)" font-family="sans-serif">Student · Teacher · Expert</text>
+  <circle cx="30" cy="68" r="5" fill="#27AE60" opacity="0.8"/>
+  <circle cx="60" cy="68" r="5" fill="#E8B931" opacity="0.8"/>
+  <circle cx="90" cy="68" r="5" fill="#E74C3C" opacity="0.8"/>
+</svg>
+</template>
+</body>
+</html>

@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Impact Model — Board-Grade AI Investment Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="aim-v2-data.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  /* Dark canvas */
+  --void: #07070E;
+  --void-2: #0D0D1A;
+  --void-3: #12121F;
+  --void-4: #1A1A2E;
+  --glass: rgba(255,255,255,0.04);
+  --glass-2: rgba(255,255,255,0.07);
+  --glass-3: rgba(255,255,255,0.12);
+  /* Brand */
+  --gold: #E8B931;
+  --gold-dim: rgba(232,185,49,0.15);
+  --gold-glow: rgba(232,185,49,0.4);
+  --purple: #7C3AED;
+  --purple-bright: #A855F7;
+  --purple-dim: rgba(124,58,237,0.2);
+  --purple-glow: rgba(168,85,247,0.4);
+  --cyan: #06B6D4;
+  --cyan-dim: rgba(6,182,212,0.15);
+  --green: #10B981;
+  --green-dim: rgba(16,185,129,0.15);
+  --red: #EF4444;
+  --red-dim: rgba(239,68,68,0.15);
+  --amber: #F59E0B;
+  /* Text */
+  --text-1: rgba(255,255,255,0.92);
+  --text-2: rgba(255,255,255,0.6);
+  --text-3: rgba(255,255,255,0.35);
+  --text-4: rgba(255,255,255,0.18);
+  /* Borders */
+  --border: rgba(255,255,255,0.08);
+  --border-2: rgba(255,255,255,0.14);
+  /* Fonts */
+  --font: 'Space Grotesk', system-ui, sans-serif;
+  --font-display: 'Syne', sans-serif;
+  --mono: 'Space Mono', monospace;
+}
+html,body,#root{height:100%;overflow:hidden;}
+body{font-family:var(--font);background:var(--void);color:var(--text-1);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+*{font-family:inherit;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px;}
+
+/* ── Noise texture overlay ── */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");opacity:0.4;pointer-events:none;z-index:0;}
+
+/* ── Glowing gradient mesh bg ── */
+.bg-mesh{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
+.bg-mesh::before{content:'';position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(124,58,237,0.12) 0%,transparent 70%);top:-100px;left:-100px;animation:meshDrift1 20s ease-in-out infinite;}
+.bg-mesh::after{content:'';position:absolute;width:500px;height:500px;background:radial-gradient(circle,rgba(232,185,49,0.06) 0%,transparent 70%);bottom:-100px;right:-100px;animation:meshDrift2 25s ease-in-out infinite;}
+@keyframes meshDrift1{0%,100%{transform:translate(0,0);}50%{transform:translate(80px,60px);}}
+@keyframes meshDrift2{0%,100%{transform:translate(0,0);}50%{transform:translate(-60px,-80px);}}
+
+/* ── Typography ── */
+.display{font-family:var(--font-display);letter-spacing:-0.03em;}
+.mono{font-family:var(--mono);}
+.label{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-3);}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all 0.2s;white-space:nowrap;font-family:var(--font);}
+.btn:disabled{opacity:0.3;cursor:not-allowed;}
+.btn-gold{background:var(--gold);color:#000;font-weight:700;}
+.btn-gold:hover:not(:disabled){background:#F5C842;box-shadow:0 0 20px var(--gold-glow);}
+.btn-purple{background:var(--purple);color:#fff;}
+.btn-purple:hover:not(:disabled){background:var(--purple-bright);box-shadow:0 0 20px var(--purple-glow);}
+.btn-glass{background:var(--glass-2);color:var(--text-1);border:1px solid var(--border-2);}
+.btn-glass:hover:not(:disabled){background:var(--glass-3);border-color:rgba(255,255,255,0.25);}
+.btn-ghost{background:transparent;color:var(--text-2);border:none;}
+.btn-ghost:hover{color:var(--text-1);}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+.btn-sm{padding:5px 14px;font-size:12px;}
+.btn-lg{padding:14px 32px;font-size:15px;border-radius:10px;}
+.btn-icon{padding:8px;border-radius:8px;}
+
+/* ── Inputs ── */
+.inp{width:100%;padding:12px 16px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--glass);color:var(--text-1);transition:all 0.15s;outline:none;resize:none;font-family:var(--font);}
+.inp:focus{border-color:var(--purple-bright);box-shadow:0 0 0 3px rgba(168,85,247,0.12),0 0 20px rgba(168,85,247,0.06);}
+.inp::placeholder{color:var(--text-3);}
+
+/* ── Glass card ── */
+.glass-card{background:var(--glass);border:1px solid var(--border);border-radius:12px;backdrop-filter:blur(8px);}
+.glass-card-bright{background:var(--glass-2);border:1px solid var(--border-2);border-radius:12px;}
+
+/* ── Badge ── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:0.04em;text-transform:uppercase;}
+.badge-gold{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(232,185,49,0.2);}
+.badge-purple{background:var(--purple-dim);color:var(--purple-bright);border:1px solid rgba(168,85,247,0.2);}
+.badge-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(16,185,129,0.2);}
+.badge-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,0.2);}
+.badge-cyan{background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(6,182,212,0.2);}
+.badge-dim{background:rgba(255,255,255,0.06);color:var(--text-2);border:1px solid var(--border);}
+
+/* ── Animations ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes slideRight{from{opacity:0;transform:translateX(-12px);}to{opacity:1;transform:translateX(0);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+@keyframes blink{0%,49%{opacity:1;}50%,100%{opacity:0;}}
+@keyframes countUp{from{opacity:0;transform:scale(0.7);}to{opacity:1;transform:scale(1);}}
+@keyframes slamIn{0%{opacity:0;transform:scale(1.4) translateY(-10px);}60%{transform:scale(0.95);}100%{opacity:1;transform:scale(1) translateY(0);}}
+@keyframes nodeAppear{from{r:0;opacity:0;}to{opacity:1;}}
+@keyframes edgeGrow{from{stroke-dashoffset:300;}to{stroke-dashoffset:0;}}
+@keyframes particleFlow{from{stroke-dashoffset:40;}to{stroke-dashoffset:0;}}
+@keyframes glowPulse{0%,100%{filter:drop-shadow(0 0 4px currentColor);}50%{filter:drop-shadow(0 0 12px currentColor);}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+@keyframes gradShift{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+@keyframes scanLine{from{transform:translateY(-100%);}to{transform:translateY(100vh);}}
+.fade-up{animation:fadeUp 0.35s cubic-bezier(.4,0,.2,1) both;}
+.fade-in{animation:fadeIn 0.25s ease both;}
+.slide-right{animation:slideRight 0.25s ease both;}
+.spinning{animation:spin 0.9s linear infinite;}
+.pulsing{animation:pulse 2s ease-in-out infinite;}
+
+/* ── Phase nav ── */
+.phase-dot{width:8px;height:8px;border-radius:50%;transition:all 0.3s;cursor:pointer;}
+.phase-dot.active{width:24px;border-radius:4px;background:var(--gold);}
+.phase-dot.done{background:var(--green);}
+.phase-dot.idle{background:var(--border-2);}
+
+/* ── Obsidian graph canvas ── */
+.graph-canvas{background:var(--void);border-radius:12px;overflow:hidden;position:relative;}
+.graph-canvas svg{display:block;}
+
+/* ── Agent tier rows ── */
+.tier-section{border-left:2px solid var(--border);padding-left:14px;margin-bottom:20px;}
+.tier-section.student{border-color:rgba(168,85,247,0.4);}
+.tier-section.teacher{border-color:rgba(6,182,212,0.4);}
+.tier-section.expert{border-color:rgba(232,185,49,0.6);}
+.agent-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+.agent-row:last-child{border-bottom:none;}
+.agent-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;transition:all 0.3s;}
+.agent-row.active .agent-dot{animation:glowPulse 1.5s ease-in-out infinite;}
+.agent-row.done .agent-dot{opacity:0.7;}
+
+/* ── Score number ── */
+.score-number{font-family:var(--font-display);font-size:120px;font-weight:800;line-height:1;letter-spacing:-0.05em;background:linear-gradient(135deg,#fff 0%,var(--gold) 60%,var(--purple-bright) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:countUp 0.8s cubic-bezier(.4,0,.2,1) both;}
+.verdict-word{font-family:var(--font-display);font-size:28px;font-weight:800;letter-spacing:0.08em;animation:slamIn 0.5s cubic-bezier(.4,0,.2,1) 0.6s both;}
+
+/* ── Progress bar ── */
+.prog{height:3px;background:var(--glass-3);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:2px;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+
+/* ── Pillar bar ── */
+.pillar-track{height:5px;background:var(--glass-3);border-radius:3px;overflow:hidden;position:relative;}
+.pillar-fill{height:100%;border-radius:3px;transition:width 1.4s cubic-bezier(.4,0,.2,1);}
+
+/* ── Auth scan line ── */
+.scan-line{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--purple-bright),transparent);animation:scanLine 3s linear infinite;opacity:0.3;}
+
+/* ── Drop zone ── */
+.drop-zone{border:1px dashed var(--border-2);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--glass);}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--purple-bright);background:var(--purple-dim);box-shadow:0 0 20px rgba(168,85,247,0.1);}
+.drop-zone.has-files{border-color:var(--green);background:var(--green-dim);border-style:solid;}
+
+/* ── Board row ── */
+.board-row{display:grid;grid-template-columns:1fr 80px 130px 120px 160px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--border);transition:background 0.15s;}
+.board-row:hover{background:var(--glass);}
+
+/* ── Scrollbar in dark ── */
+.dark-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);}
+
+/* ── Tooltip ── */
+.tooltip-wrap{position:relative;}
+.tooltip-tip{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--void-4);border:1px solid var(--border-2);color:var(--text-1);padding:6px 12px;border-radius:6px;font-size:11px;white-space:nowrap;pointer-events:none;z-index:200;box-shadow:0 4px 20px rgba(0,0,0,0.4);}
+.tooltip-wrap:hover .tooltip-tip{display:block;}
+
+/* ── Chat messages ── */
+.msg-user{background:var(--purple-dim);border:1px solid rgba(168,85,247,0.2);border-radius:12px 12px 4px 12px;padding:10px 14px;align-self:flex-end;max-width:80%;font-size:13px;line-height:1.7;color:var(--text-1);}
+.msg-ai{background:var(--glass-2);border:1px solid var(--border);border-radius:12px 12px 12px 4px;padding:10px 14px;align-self:flex-start;max-width:90%;font-size:13px;line-height:1.7;color:var(--text-2);}
+
+/* ── File chip ── */
+.file-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:var(--glass-2);border:1px solid var(--border-2);border-radius:20px;font-size:11px;color:var(--text-2);}
+.file-chip button{background:none;border:none;cursor:pointer;color:var(--text-3);font-size:13px;line-height:1;padding:0 1px;}
+.file-chip button:hover{color:var(--red);}
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div id="root" style="position:relative;z-index:1;height:100%;"></div>
+
+<script>
+// Configure PDF.js worker
+if(window.pdfjsLib) window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ── PM Document taxonomy ──
+const PM_DOC_TYPES=[
+  {id:'charter',label:'Project Charter',icon:'📋',color:'#A855F7',keywords:['charter','project charter','project_charter'],extracts:['objectives','sponsor','stakeholders','budget','timeline','scope']},
+  {id:'risk',label:'Risk Register',icon:'⚠️',color:'#EF4444',keywords:['risk register','risk log','risk_register'],extracts:['risks','probability','impact','mitigation']},
+  {id:'budget',label:'Project Budget',icon:'💰',color:'#10B981',keywords:['budget','cost plan','financial plan'],extracts:['total budget','cost breakdown','contingency']},
+  {id:'schedule',label:'Schedule / Gantt',icon:'📅',color:'#F59E0B',keywords:['schedule','gantt','timeline','project_schedule'],extracts:['milestones','critical path','dependencies']},
+  {id:'business_case',label:'Business Case',icon:'💼',color:'#06B6D4',keywords:['business case','business_case','investment case'],extracts:['ROI','cost-benefit','strategic alignment']},
+  {id:'raci',label:'RACI Matrix',icon:'👥',color:'#8B5CF6',keywords:['raci','responsibility matrix'],extracts:['roles','responsibilities','decision makers']},
+  {id:'status',label:'Status Report',icon:'📊',color:'#3B82F6',keywords:['status report','progress report'],extracts:['RAG status','blockers','KPIs']},
+  {id:'wbs',label:'Work Breakdown',icon:'🌲',color:'#0891B2',keywords:['wbs','work breakdown'],extracts:['work packages','deliverables','effort']},
+  {id:'sow',label:'Statement of Work',icon:'📝',color:'#6366F1',keywords:['statement of work','sow'],extracts:['deliverables','acceptance criteria']},
+  {id:'comms',label:'Communication Plan',icon:'📢',color:'#EC4899',keywords:['communication plan','comms plan'],extracts:['stakeholders','channels','escalation']},
+  {id:'change',label:'Change Log',icon:'🔄',color:'#EA580C',keywords:['change request','change log'],extracts:['changes','impact','approval status']},
+  {id:'lessons',label:'Lessons Learned',icon:'🎓',color:'#4F46E5',keywords:['lessons learned','retrospective'],extracts:['what worked','what failed','recommendations']},
+  {id:'plan',label:'Project Mgmt Plan',icon:'📐',color:'#0369A1',keywords:['management plan','pm plan','project plan'],extracts:['methodology','phases','milestones']},
+];
+
+function detectPMDocType(filename,text=''){
+  const s=(filename+' '+text.slice(0,400)).toLowerCase();
+  for(const t of PM_DOC_TYPES) if(t.keywords.some(k=>s.includes(k))) return t;
+  return null;
+}
+
+function getExt(name){return(name.split('.').pop()||'').toLowerCase();}
+
+function truncate(text,max=5000){
+  return text.length<=max?text:text.slice(0,max)+`\n[...+${text.length-max} chars truncated]`;
+}
+
+async function extractFile(file){
+  const ext=getExt(file.name);
+  let raw='',meta={};
+  try{
+    if(ext==='pdf'){
+      const buf=await file.arrayBuffer();
+      const pdf=await window.pdfjsLib.getDocument({data:buf}).promise;
+      const n=Math.min(pdf.numPages,40);
+      for(let i=1;i<=n;i++){const p=await pdf.getPage(i);const c=await p.getTextContent();raw+=c.items.map(s=>s.str).join(' ')+'\n';}
+      if(pdf.numPages>40)raw+=`\n[${pdf.numPages-40} more pages]`;
+      meta={pages:pdf.numPages,method:'PDF.js'};
+    }else if(ext==='docx'||ext==='doc'){
+      const buf=await file.arrayBuffer();
+      const r=await window.mammoth.extractRawText({arrayBuffer:buf});
+      raw=r.value;meta={method:'mammoth'};
+    }else if(['xlsx','xls','csv'].includes(ext)){
+      const buf=await file.arrayBuffer();
+      const wb=window.XLSX.read(buf,{type:'array'});
+      wb.SheetNames.forEach(s=>{const ws=wb.Sheets[s];const csv=window.XLSX.utils.sheet_to_csv(ws);raw+=`\n=== ${s} ===\n`+csv.split('\n').filter(r=>r.replace(/,/g,'').trim()).slice(0,150).join('\n');});
+      meta={sheets:wb.SheetNames.length,method:'SheetJS'};
+    }else if(['pptx','ppt'].includes(ext)){
+      const buf=await file.arrayBuffer();
+      const zip=await window.JSZip.loadAsync(buf);
+      const slides=Object.keys(zip.files).filter(f=>f.match(/ppt\/slides\/slide\d+\.xml/)).sort((a,b)=>parseInt(a.match(/(\d+)/)?.[1]||0)-parseInt(b.match(/(\d+)/)?.[1]||0)).slice(0,40);
+      for(const sf of slides){const xml=await zip.files[sf].async('string');const m=xml.match(/<a:t[^>]*>([^<]+)<\/a:t>/g)||[];raw+=`\n--- Slide ${sf.match(/(\d+)/)?.[1]} ---\n`+m.map(x=>x.replace(/<[^>]+>/g,'')).join(' ');}
+      meta={slides:slides.length,method:'JSZip'};
+    }else{raw=await file.text();meta={method:'text'};}
+    const pmType=detectPMDocType(file.name,raw);
+    const structured=pmType?`[${pmType.label.toUpperCase()}]\nKey fields: ${pmType.extracts.join(', ')}\n\n${truncate(raw.trim())}`:truncate(raw.trim());
+    return{text:structured,rawText:truncate(raw.trim()),pmType,...meta,error:false};
+  }catch(e){return{text:`[Error: ${e.message}]`,rawText:'',pmType:null,error:true,method:'error'};}
+}
+</script>
+
+<script type="text/babel">
+const{useState,useEffect,useRef,useCallback,useMemo}=React;
+const D=window.AIMv2;
+
+// ── Claude helper ──
+async function ai(messages,system,onChunk){
+  const sys=system||'You are a Virtual CTO advising on AI investments. Be direct, specific, executive-level. Max 3 sentences.';
+  try{
+    const text=await window.claude.complete({messages,system:sys});
+    if(onChunk)onChunk(text,true);
+    return text;
+  }catch(e){
+    const err='AI analysis unavailable — using cached data.';
+    if(onChunk)onChunk(err,true);
+    return err;
+  }
+}
+
+async function streamWords(text,setter,delay=14){
+  return new Promise(res=>{
+    const words=text.split(' ');
+    let i=0,acc='';
+    const tick=()=>{
+      if(i>=words.length){res();return;}
+      acc+=(i===0?'':' ')+words[i++];
+      setter(acc);
+      setTimeout(tick,delay);
+    };
+    tick();
+  });
+}
+
+// ── Shared: Spinner ──
+function Spin({size=18,color='var(--purple-bright)'}){
+  return<div className="spinning" style={{width:size,height:size,border:`2px solid ${color}30`,borderTopColor:color,borderRadius:'50%',flexShrink:0}}/>;
+}
+
+// ── Shared: Glow line ──
+function GlowDivider({color='var(--purple-bright)',opacity=0.3}){
+  return<div style={{height:1,background:`linear-gradient(90deg,transparent,${color},transparent)`,opacity,margin:'0 0 0 0'}}/>;
+}
+
+// ── Phase Navigation ──
+function PhaseNav({phase,maxPhase,onPhase,projectName,score}){
+  const phases=[
+    {id:0,label:'Brief',icon:'◈'},
+    {id:1,label:'Analyse',icon:'⬡'},
+    {id:2,label:'Score',icon:'◉'},
+    {id:3,label:'Decide',icon:'★'},
+  ];
+  const verdict=score?D.getVerdict(score):null;
+  return(
+    <div style={{position:'fixed',top:0,left:0,right:0,zIndex:100,height:52,display:'flex',alignItems:'center',padding:'0 24px',gap:16,background:'rgba(7,7,14,0.8)',backdropFilter:'blur(12px)',borderBottom:'1px solid var(--border)'}}>
+      {/* Logo */}
+      <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
+        <div style={{width:28,height:28,borderRadius:7,background:'linear-gradient(135deg,var(--purple),var(--purple-bright))',display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,boxShadow:'0 0 12px var(--purple-glow)'}}>⬡</div>
+        <span style={{fontFamily:'var(--font-display)',fontWeight:700,fontSize:14,letterSpacing:'-0.01em',color:'var(--text-1)'}}>AIM</span>
+        {projectName&&<><span style={{color:'var(--border-2)'}}>·</span><span style={{color:'var(--text-3)',fontSize:12,maxWidth:160,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{projectName}</span></>}
+        {verdict&&<span className={`badge ${verdict.label==='INVEST'?'badge-green':verdict.label==='CONDITIONAL'?'badge-gold':'badge-red'}`}>{verdict.icon} {score}/100</span>}
+      </div>
+      {/* Phase dots */}
+      <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',gap:6}}>
+        {phases.map((p,i)=>(
+          <React.Fragment key={p.id}>
+            {i>0&&<div style={{width:40,height:1,background:phase>p.id?'var(--green)':phase===p.id?'var(--purple-bright)':'var(--border)',transition:'background 0.4s'}}/>}
+            <div onClick={()=>p.id<=maxPhase&&onPhase(p.id)}
+              style={{display:'flex',alignItems:'center',gap:5,cursor:p.id<=maxPhase?'pointer':'default',opacity:p.id>maxPhase?0.3:1}}>
+              <div style={{
+                width:p.id===phase?28:22,height:22,borderRadius:p.id===phase?6:11,
+                background:p.id<phase?'var(--green)':p.id===phase?'var(--purple)':'var(--glass-2)',
+                border:`1px solid ${p.id<phase?'var(--green)':p.id===phase?'var(--purple-bright)':'var(--border-2)'}`,
+                display:'flex',alignItems:'center',justifyContent:'center',
+                fontSize:10,fontWeight:700,color:p.id<=phase?'#fff':'var(--text-3)',
+                transition:'all 0.3s',
+                boxShadow:p.id===phase?'0 0 10px var(--purple-glow)':'none'
+              }}>
+                {p.id<phase?'✓':p.icon}
+              </div>
+              {p.id===phase&&<span style={{fontSize:11,fontWeight:600,color:'var(--text-1)',whiteSpace:'nowrap'}}>{p.label}</span>}
+            </div>
+          </React.Fragment>
+        ))}
+      </div>
+      {/* Right actions */}
+      <div style={{display:'flex',gap:8,flexShrink:0,alignItems:'center'}}>
+        <span style={{fontSize:11,color:'var(--text-4)',fontFamily:'var(--mono)'}}>May 2, 2026</span>
+        <button className="btn btn-glass btn-sm" onClick={()=>window.location.reload()}>+ New</button>
+        <button className="btn btn-ghost btn-sm" onClick={()=>{sessionStorage.removeItem('aim_auth');window.location.reload();}}>⇥</button>
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// PHASE 0: AUTH
+// ──────────────────────────────────────────────────────────────────────────────
+function AuthScreen({onAuth}){
+  const[u,setU]=useState('');
+  const[pw,setPw]=useState('');
+  const[show,setShow]=useState(false);
+  const[err,setErr]=useState('');
+  const[shake,setShake]=useState(false);
+  const[loading,setLoading]=useState(false);
+
+  function submit(e){
+    e.preventDefault();setLoading(true);
+    setTimeout(()=>{
+      if(u==='impact'&&pw==='human@2026'){sessionStorage.setItem('aim_auth','true');onAuth();}
+      else{setErr('Invalid credentials');setShake(true);setTimeout(()=>setShake(false),400);}
+      setLoading(false);
+    },500);
+  }
+
+  return(
+    <div style={{height:'100vh',display:'flex',overflow:'hidden',position:'relative'}}>
+      {/* Left hero */}
+      <div style={{flex:'0 0 58%',position:'relative',overflow:'hidden',display:'flex',flexDirection:'column',justifyContent:'center',padding:'64px 72px'}}>
+        <div className="scan-line"/>
+        {/* Grid lines decoration */}
+        <div style={{position:'absolute',inset:0,backgroundImage:'linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px)',backgroundSize:'60px 60px',opacity:0.5,pointerEvents:'none'}}/>
+        <div style={{position:'relative',zIndex:1}}>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:56}}>
+            <div style={{width:40,height:40,borderRadius:10,background:'linear-gradient(135deg,var(--purple),var(--purple-bright))',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,boxShadow:'0 0 24px var(--purple-glow)'}}>⬡</div>
+            <span style={{fontFamily:'var(--font-display)',fontWeight:700,fontSize:18,letterSpacing:'-0.02em'}}>AI Impact Model</span>
+          </div>
+          <h1 className="display" style={{fontSize:56,fontWeight:800,lineHeight:1.08,letterSpacing:'-0.04em',marginBottom:24}}>
+            One number.<br/>
+            <span style={{background:'linear-gradient(135deg,var(--gold),var(--purple-bright))',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text'}}>Defensible</span><br/>
+            decisions.
+          </h1>
+          <p style={{fontSize:16,color:'var(--text-2)',lineHeight:1.7,marginBottom:52,maxWidth:380}}>
+            Board-grade AI investment intelligence. Upload real project documents. A 3-tier agent swarm scores 19 dimensions. Kill or invest.
+          </p>
+          {/* Stats */}
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:14,maxWidth:420}}>
+            {[['3-Tier','Swarm'],['19','Dimensions'],['1','Score']].map(([n,l])=>(
+              <div key={l} className="glass-card" style={{padding:'16px 18px',textAlign:'center',backdropFilter:'blur(8px)'}}>
+                <div style={{fontFamily:'var(--mono)',fontSize:24,fontWeight:700,color:'var(--gold)',marginBottom:4}}>{n}</div>
+                <div style={{fontSize:11,color:'var(--text-3)',letterSpacing:'0.04em'}}>{l}</div>
+              </div>
+            ))}
+          </div>
+          {/* Agent tiers preview */}
+          <div style={{display:'flex',gap:20,marginTop:40}}>
+            {[['◈','Student agents extract','var(--purple-bright)'],['○','Teacher agents debate','var(--cyan)'],['★','Expert CTO decides','var(--gold)']].map(([g,t,c])=>(
+              <div key={t} style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:'var(--text-3)'}}>
+                <span style={{color:c,fontSize:14}}>{g}</span>{t}
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Bottom glow */}
+        <div style={{position:'absolute',bottom:0,left:0,right:0,height:200,background:'linear-gradient(to top,rgba(124,58,237,0.08),transparent)',pointerEvents:'none'}}/>
+      </div>
+      {/* Right form */}
+      <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',borderLeft:'1px solid var(--border)',padding:40,background:'rgba(7,7,14,0.6)'}}>
+        <div className={shake?'shake':''} style={{width:'100%',maxWidth:360}}>
+          <h2 className="display" style={{fontSize:24,fontWeight:700,marginBottom:6,letterSpacing:'-0.02em'}}>Sign in</h2>
+          <p style={{color:'var(--text-3)',marginBottom:32,fontSize:14}}>Access your assessment workspace</p>
+          <form onSubmit={submit} style={{display:'flex',flexDirection:'column',gap:14}}>
+            <div>
+              <div className="label" style={{marginBottom:6}}>Username</div>
+              <input className="inp" value={u} onChange={e=>setU(e.target.value)} placeholder="impact"/>
+            </div>
+            <div>
+              <div className="label" style={{marginBottom:6}}>Password</div>
+              <div style={{position:'relative'}}>
+                <input className="inp" type={show?'text':'password'} value={pw} onChange={e=>setPw(e.target.value)} placeholder="••••••••" style={{paddingRight:44}}/>
+                <button type="button" onClick={()=>setShow(!show)} style={{position:'absolute',right:12,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',cursor:'pointer',color:'var(--text-3)',fontSize:15}}>{show?'🙈':'👁'}</button>
+              </div>
+            </div>
+            {err&&<p style={{color:'var(--red)',fontSize:12}}>⚠ {err}</p>}
+            <button type="submit" className="btn btn-gold btn-lg" style={{width:'100%',justifyContent:'center',marginTop:4}} disabled={loading}>
+              {loading?<Spin size={16} color="#000"/>:'Sign In →'}
+            </button>
+            <p style={{textAlign:'center',fontSize:11,color:'var(--text-4)'}}>
+              <span className="mono">impact</span> / <span className="mono">human@2026</span>
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// PHASE 1: BRIEF
+// ──────────────────────────────────────────────────────────────────────────────
+function Phase1Brief({onSubmit}){
+  const[name,setName]=useState('');
+  const[brief,setBrief]=useState('');
+  const[docs,setDocs]=useState('');
+  const[extractedDocs,setExtractedDocs]=useState('');
+  const[uploadedFiles,setUploadedFiles]=useState([]);
+  const[role,setRole]=useState('cto');
+  const[diagnostic,setDiagnostic]=useState('');
+  const[diagStep,setDiagStep]=useState(0);
+  const[dragOver,setDragOver]=useState(false);
+  const[docTab,setDocTab]=useState('upload');
+  const[fileEntries,setFileEntries]=useState([]);
+  const inputRef=useRef(null);
+
+  const allDocs=[extractedDocs,docs].filter(Boolean).join('\n\n');
+  const canSubmit=name.trim()&&brief.trim();
+
+  function loadExample(ex){
+    setName(ex.name);setBrief(ex.brief);setDocs(ex.docs||'');
+    setExtractedDocs('');setUploadedFiles([]);setFileEntries([]);
+    setDiagnostic('');setDiagStep(0);
+  }
+
+  async function runDiagnostic(){
+    if(!brief.trim())return;
+    setDiagStep(1);setDiagnostic('');
+    const docsPreview=allDocs?allDocs.slice(0,2000):'None provided';
+    const fileSummary=uploadedFiles.length>0?`Uploaded: ${uploadedFiles.map(f=>f.file.name).join(', ')}. `:'';
+    const text=await ai([{role:'user',content:`Project: ${name||'Unnamed'}\nBrief: ${brief}\n${fileSummary}\nDocs:\n${docsPreview}`}],
+      'You are a Virtual CTO reviewing an AI investment proposal with real documents. Write 3 sentences: (1) what this project does, (2) biggest risk, (3) most critical unknown. Be direct, executive-level.');
+    await streamWords(text,setDiagnostic,10);
+    setDiagStep(2);
+  }
+
+  async function processFiles(newFiles){
+    const arr=Array.from(newFiles);
+    const entries=arr.map(f=>({file:f,status:'pending',text:'',pmType:null}));
+    setFileEntries(prev=>{
+      const ex=new Set(prev.map(e=>e.file.name));
+      return[...prev,...entries.filter(e=>!ex.has(e.file.name))];
+    });
+    for(const entry of entries){
+      setFileEntries(prev=>prev.map(e=>e.file.name===entry.file.name?{...e,status:'extracting'}:e));
+      const result=await extractFile(entry.file);
+      setFileEntries(prev=>prev.map(e=>e.file.name===entry.file.name?{...e,status:result.error?'error':'done',text:result.text,rawText:result.rawText,pmType:result.pmType,meta:result}:e));
+    }
+  }
+
+  useEffect(()=>{
+    const done=fileEntries.filter(f=>f.status==='done');
+    if(done.length>0){
+      const pm=done.filter(f=>f.pmType),other=done.filter(f=>!f.pmType);
+      let combined='';
+      if(pm.length>0){combined+='=== PROJECT MANAGEMENT DOCUMENTS ===\n\n';pm.forEach(f=>{combined+=`\n${f.text}\n`;});}
+      if(other.length>0){combined+='\n=== SUPPORTING DOCUMENTS ===\n\n';other.forEach(f=>{combined+=`\n=== ${f.file.name} ===\n${f.text}\n`;});}
+      setExtractedDocs(combined.trim());
+      setUploadedFiles(done);
+    }
+  },[fileEntries]);
+
+  const pmDetected=fileEntries.filter(f=>f.status==='done'&&f.pmType);
+  const doneDocs=fileEntries.filter(f=>f.status==='done');
+  const totalChars=doneDocs.reduce((s,f)=>s+(f.rawText||f.text||'').length,0);
+
+  return(
+    <div style={{height:'calc(100vh - 52px)',overflow:'auto',padding:'32px 32px 60px',maxWidth:900,margin:'0 auto'}} className="dark-scroll">
+      {/* Header */}
+      <div style={{marginBottom:32}}>
+        <div className="label" style={{marginBottom:10}}>AI Investment Readiness Assessment</div>
+        <h2 className="display" style={{fontSize:32,fontWeight:800,letterSpacing:'-0.03em',marginBottom:8}}>
+          What is the impact of<br/>your AI Project?
+        </h2>
+        <p style={{color:'var(--text-2)',fontSize:15,lineHeight:1.6}}>Upload your project documents — Charter, Risk Register, Budget, Gantt — or describe the initiative. Our 3-tier swarm will do the rest.</p>
+      </div>
+
+      {/* Example chips */}
+      <div style={{display:'flex',gap:8,marginBottom:28,flexWrap:'wrap'}}>
+        <span className="label" style={{marginRight:4,alignSelf:'center'}}>Load example:</span>
+        {D.EXAMPLE_PROJECTS.map(ex=>(
+          <button key={ex.id} onClick={()=>loadExample(ex)}
+            className={`btn btn-sm ${name===ex.name?'btn-purple':'btn-glass'}`}>{ex.name}</button>
+        ))}
+      </div>
+
+      <div style={{display:'grid',gridTemplateColumns:'1fr 280px',gap:20}}>
+        {/* Main form */}
+        <div className="glass-card-bright" style={{padding:28}}>
+          {/* Role */}
+          <div style={{marginBottom:20}}>
+            <div className="label" style={{marginBottom:8}}>Your Role</div>
+            <div style={{display:'flex',gap:8}}>
+              {[['cto','★ CTO / VP'],['pm','◎ PM / PO'],['engineer','⬡ Engineer']].map(([r,l])=>(
+                <button key={r} className={`btn btn-sm ${role===r?'btn-purple':'btn-glass'}`} onClick={()=>setRole(r)}>{l}</button>
+              ))}
+            </div>
+          </div>
+          {/* Name */}
+          <div style={{marginBottom:16}}>
+            <div className="label" style={{marginBottom:6}}>Project Name *</div>
+            <input className="inp" value={name} onChange={e=>{setName(e.target.value);setDiagStep(0);}} placeholder="e.g. Customer Churn AI"/>
+          </div>
+          {/* Brief */}
+          <div style={{marginBottom:16}}>
+            <div className="label" style={{marginBottom:6}}>Project Objective *</div>
+            <textarea className="inp" rows={4} value={brief} onChange={e=>{setBrief(e.target.value);setDiagStep(0);}}
+              placeholder="What does this AI/ML initiative do, who benefits, what does success look like..."/>
+          </div>
+          {/* Documents tab */}
+          <div style={{marginBottom:20}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}>
+              <div className="label">Supporting Documents</div>
+              <div style={{display:'flex',gap:4}}>
+                {[['upload','📂 Upload'],['paste','📋 Paste']].map(([t,l])=>(
+                  <button key={t} className={`btn btn-sm ${docTab===t?'btn-purple':'btn-glass'}`} style={{fontSize:11}} onClick={()=>setDocTab(t)}>{l}</button>
+                ))}
+              </div>
+            </div>
+            {docTab==='upload'?(
+              <div>
+                <div className={`drop-zone ${dragOver?'drag-over':''} ${doneDocs.length>0?'has-files':''}`}
+                  onDragOver={e=>{e.preventDefault();setDragOver(true);}}
+                  onDragLeave={()=>setDragOver(false)}
+                  onDrop={e=>{e.preventDefault();setDragOver(false);processFiles(e.dataTransfer.files);}}
+                  onClick={()=>inputRef.current?.click()}>
+                  <input ref={inputRef} type="file" multiple accept=".pdf,.docx,.doc,.xlsx,.xls,.csv,.pptx,.ppt,.txt,.md,.py,.js,.ts,.sql,.json,.yaml,.yml" style={{display:'none'}} onChange={e=>processFiles(e.target.files)}/>
+                  {doneDocs.length===0?(
+                    <>
+                      <div style={{fontSize:28,marginBottom:8}}>📂</div>
+                      <div style={{fontWeight:600,fontSize:13,marginBottom:4,color:'var(--text-1)'}}>Drop project documents here</div>
+                      <div style={{fontSize:11,color:'var(--text-3)',lineHeight:1.6}}>
+                        Charter · Risk Register · Budget · Gantt · RACI<br/>
+                        Business Case · SOW · Status Report · Code · PDF
+                      </div>
+                    </>
+                  ):(
+                    <div style={{display:'flex',alignItems:'center',gap:10}}>
+                      <span style={{fontSize:20}}>✅</span>
+                      <div style={{textAlign:'left'}}>
+                        <div style={{fontWeight:600,fontSize:12,color:'var(--green)'}}>{doneDocs.length} file{doneDocs.length>1?'s':''} · {(totalChars/1000).toFixed(1)}K chars{pmDetected.length>0?` · ${pmDetected.length} PM docs detected`:''}</div>
+                        <div style={{fontSize:10,color:'var(--text-3)',marginTop:2}}>Click to add more</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {/* File chips */}
+                {fileEntries.length>0&&(
+                  <div style={{marginTop:10,display:'flex',flexWrap:'wrap',gap:6}}>
+                    {fileEntries.map(entry=>{
+                      const pt=entry.pmType;
+                      return(
+                        <div key={entry.file.name} className="file-chip" style={pt?{borderColor:`${pt.color}40`,color:pt.color}:{}}>
+                          <span>{pt?pt.icon:'📄'}</span>
+                          <span>{entry.file.name.length>22?entry.file.name.slice(0,20)+'…':entry.file.name}</span>
+                          {entry.status==='extracting'&&<Spin size={10}/>}
+                          {entry.status==='done'&&<span style={{color:'var(--green)'}}>✓</span>}
+                          {entry.status==='error'&&<span style={{color:'var(--red)'}}>✗</span>}
+                          <button onClick={e=>{e.stopPropagation();setFileEntries(prev=>{const u=prev.filter(f=>f.file.name!==entry.file.name);const done=u.filter(f=>f.status==='done');const combined=done.map(f=>`\n=== ${f.file.name} ===\n${f.text}`).join('\n\n');setExtractedDocs(combined);setUploadedFiles(done);return u;});}}>×</button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {/* Missing PM docs hint */}
+                {doneDocs.length>0&&['charter','risk','budget'].filter(id=>!pmDetected.find(f=>f.pmType?.id===id)).length>0&&(
+                  <div style={{marginTop:8,padding:'8px 12px',background:'var(--glass)',borderRadius:8,border:'1px solid var(--border)',fontSize:11,color:'var(--text-3)'}}>
+                    💡 Missing: {['charter','risk','budget'].filter(id=>!pmDetected.find(f=>f.pmType?.id===id)).map(id=>PM_DOC_TYPES.find(t=>t.id===id)?.label).join(' · ')} — agents will infer from available data
+                  </div>
+                )}
+              </div>
+            ):(
+              <textarea className="inp" rows={5} value={docs} onChange={e=>setDocs(e.target.value)}
+                placeholder="Paste tech stack, team details, budget, data sources, stakeholders..."/>
+            )}
+          </div>
+
+          {/* Virtual CTO Diagnostic */}
+          {diagStep===0&&brief.length>50&&(
+            <button className="btn btn-glass fade-up" style={{width:'100%',justifyContent:'center',marginBottom:16,borderColor:'rgba(168,85,247,0.3)'}} onClick={runDiagnostic}>
+              ★ Get Virtual CTO Diagnostic
+            </button>
+          )}
+          {diagStep===1&&(
+            <div className="fade-in" style={{display:'flex',gap:10,padding:'12px 16px',background:'var(--purple-dim)',border:'1px solid rgba(168,85,247,0.2)',borderRadius:8,marginBottom:16,alignItems:'center'}}>
+              <Spin size={14}/><span style={{fontSize:13,color:'var(--purple-bright)'}}>Virtual CTO reading your brief…</span>
+            </div>
+          )}
+          {diagStep===2&&diagnostic&&(
+            <div className="fade-up" style={{marginBottom:16}}>
+              <div style={{background:'var(--purple-dim)',border:'1px solid rgba(168,85,247,0.25)',borderRadius:8,padding:'14px 16px'}}>
+                <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:8}}>
+                  <span style={{fontSize:16,color:'var(--gold)'}}>★</span>
+                  <span className="label" style={{color:'var(--gold)'}}>Virtual CTO Diagnostic</span>
+                </div>
+                <p style={{fontSize:13,lineHeight:1.7,color:'var(--text-2)'}}>{diagnostic}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Submit */}
+          <button className="btn btn-gold btn-lg" style={{width:'100%',justifyContent:'center'}} disabled={!canSubmit}
+            onClick={()=>onSubmit({name,brief,docs:allDocs,role,uploadedFiles})}>
+            🚀 Deploy AI Swarm
+          </button>
+          <div style={{display:'flex',justifyContent:'center',gap:20,marginTop:10}}>
+            {[['⏱','~45s'],['🤖','9 agents'],['📊','19 dims'],uploadedFiles.length>0?['📂',`${uploadedFiles.length} files`]:null].filter(Boolean).map(([ic,t])=>(
+              <span key={t} style={{fontSize:11,color:'var(--text-4)'}}>{ic} {t}</span>
+            ))}
+          </div>
+        </div>
+
+        {/* Right sidebar */}
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <div className="glass-card" style={{padding:18}}>
+            <div className="label" style={{marginBottom:12}}>What the swarm does</div>
+            {[
+              ['◈','Student agents','Extract facts from all documents','var(--purple-bright)'],
+              ['○','Teacher agents','Debate and challenge findings','var(--cyan)'],
+              ['★','Expert CTO','Final verdict + score','var(--gold)'],
+              ['🗺','Knowledge graph','Live Obsidian-style map','var(--text-3)'],
+              ['◎','Gap fill','Role-based Q&A','var(--text-3)'],
+            ].map(([g,title,desc,c])=>(
+              <div key={title} style={{display:'flex',gap:10,marginBottom:12,alignItems:'flex-start'}}>
+                <span style={{color:c,fontSize:15,flexShrink:0,marginTop:1}}>{g}</span>
+                <div>
+                  <div style={{fontWeight:600,fontSize:12,color:'var(--text-1)'}}>{title}</div>
+                  <div style={{fontSize:11,color:'var(--text-3)',marginTop:1}}>{desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="glass-card" style={{padding:18,background:'linear-gradient(135deg,rgba(124,58,237,0.15),rgba(7,7,14,0.8))'}}>
+            <div className="label" style={{color:'var(--gold)',marginBottom:8}}>Why this matters</div>
+            <p style={{fontSize:12,color:'var(--text-3)',lineHeight:1.6}}>Companies waste <strong style={{color:'var(--red)'}}>$500K–$2.5M/yr</strong> on misaligned AI. Humans validate only 10–20%. Our swarm fills the gap — so boards decide on evidence, not hope.</p>
+          </div>
+          {/* PM doc types */}
+          <div className="glass-card" style={{padding:14}}>
+            <div className="label" style={{marginBottom:8}}>Recognised PM Docs</div>
+            <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
+              {PM_DOC_TYPES.map(pt=>(
+                <span key={pt.id} style={{fontSize:10,padding:'2px 7px',borderRadius:12,background:`${pt.color}18`,color:pt.color,border:`1px solid ${pt.color}30`}}>
+                  {pt.icon} {pt.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// PHASE 2: OBSIDIAN GRAPH + SWARM
+// ──────────────────────────────────────────────────────────────────────────────
+
+// Force-directed simulation — throttled, stops when stable
+function useForceGraph(initialNodes,initialEdges,W,H){
+  const[nodes,setNodes]=useState(()=>initialNodes.map(n=>({...n,vx:0,vy:0})));
+  const[edges,setEdges]=useState(initialEdges);
+  const rafRef=useRef(null);
+  const stateRef=useRef({nodes:initialNodes.map(n=>({...n,vx:0,vy:0})),edges:initialEdges,running:false,alpha:1.0});
+
+  // Run simulation ticks — stops when alpha < threshold
+  const startSim=useCallback(()=>{
+    if(stateRef.current.running)return;
+    stateRef.current.running=true;
+    stateRef.current.alpha=Math.max(stateRef.current.alpha,0.3);
+    let lastTick=0;
+    function tick(ts){
+      if(!stateRef.current.running)return;
+      // Throttle: max 30fps
+      if(ts-lastTick<33){rafRef.current=requestAnimationFrame(tick);return;}
+      lastTick=ts;
+      const{nodes:ns,edges:es}=stateRef.current;
+      let a=stateRef.current.alpha*=0.97;
+      if(a<0.005){stateRef.current.running=false;return;}// Stop when settled
+
+      // Repulsion (Barnes-Hut approximation skipped — simple O(n²) capped)
+      const visible=ns.filter(n=>n.visible);
+      const cap=Math.min(visible.length,60); // cap for perf
+      for(let i=0;i<cap;i++){
+        for(let j=i+1;j<cap;j++){
+          const A=visible[i],B=visible[j];
+          const dx=A.x-B.x,dy=A.y-B.y,d=Math.sqrt(dx*dx+dy*dy)||1;
+          if(d>200)continue;
+          const f=Math.min(900/(d*d),5)*a;
+          A.vx+=f*dx/d;A.vy+=f*dy/d;
+          B.vx-=f*dx/d;B.vy-=f*dy/d;
+        }
+      }
+      // Edge spring
+      es.forEach(e=>{
+        const s=ns.find(n=>n.id===e.source),t=ns.find(n=>n.id===e.target);
+        if(!s||!t||!s.visible||!t.visible)return;
+        const dx=t.x-s.x,dy=t.y-s.y,d=Math.sqrt(dx*dx+dy*dy)||1;
+        const target=(s.size||6)>8||(t.size||6)>8?110:60;
+        const f=(d-target)*0.04*a;
+        s.vx+=f*dx/d;s.vy+=f*dy/d;
+        t.vx-=f*dx/d;t.vy-=f*dy/d;
+      });
+      // Integrate
+      ns.forEach(n=>{
+        if(!n.visible)return;
+        n.vx+=(W/2-n.x)*0.0015*a;
+        n.vy+=(H/2-n.y)*0.0015*a;
+        n.vx*=0.72;n.vy*=0.72;
+        const spd=Math.sqrt(n.vx*n.vx+n.vy*n.vy);
+        if(spd>7){n.vx=n.vx/spd*7;n.vy=n.vy/spd*7;}
+        n.x+=n.vx;n.y+=n.vy;
+        const m=(n.size||6)+8;
+        n.x=Math.max(m,Math.min(W-m,n.x));
+        n.y=Math.max(m,Math.min(H-m,n.y));
+      });
+      setNodes([...ns]);
+      rafRef.current=requestAnimationFrame(tick);
+    }
+    rafRef.current=requestAnimationFrame(tick);
+  },[W,H]);
+
+  // Sync stateRef nodes/edges when state changes
+  useEffect(()=>{stateRef.current.nodes=nodes;},[nodes]);
+  useEffect(()=>{stateRef.current.edges=edges;},[edges]);
+
+  // Start sim on mount
+  useEffect(()=>{startSim();return()=>{stateRef.current.running=false;if(rafRef.current)cancelAnimationFrame(rafRef.current);};},[]);
+
+  function addNode(node){
+    if(stateRef.current.nodes.find(n=>n.id===node.id))return;
+    const newNode={...node,vx:(Math.random()-0.5)*2,vy:(Math.random()-0.5)*2};
+    stateRef.current.nodes=[...stateRef.current.nodes,newNode];
+    setNodes([...stateRef.current.nodes]);
+    startSim(); // restart sim when new nodes arrive
+  }
+  function addEdge(edge){
+    if(stateRef.current.edges.find(e=>e.source===edge.source&&e.target===edge.target))return;
+    stateRef.current.edges=[...stateRef.current.edges,edge];
+    setEdges([...stateRef.current.edges]);
+    startSim();
+  }
+  return{nodes,edges,addNode,addEdge};
+}
+
+const NODE_COLORS={
+  document:'#A855F7',tech:'#06B6D4',team:'#10B981',risk:'#EF4444',
+  gap:'#F59E0B',pillar:'#E8B931',agent:'#7C3AED',insight:'#EC4899',
+};
+
+function ObsidianGraph({nodes,edges,W,H,selected,onSelect}){
+  const[hovered,setHovered]=useState(null);
+  const highlight=hovered||selected;
+
+  const connectedIds=useMemo(()=>{
+    if(!highlight)return null;
+    const ids=new Set([highlight]);
+    edges.forEach(e=>{
+      if(e.source===highlight)ids.add(e.target);
+      if(e.target===highlight)ids.add(e.source);
+    });
+    return ids;
+  },[highlight,edges]);
+
+  return(
+    <svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" style={{display:'block',cursor:'default',position:'absolute',inset:0}}>
+      <defs>
+        {Object.entries(NODE_COLORS).map(([type,color])=>(
+          <radialGradient key={type} id={`glow-${type}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={color} stopOpacity="0.7"/>
+            <stop offset="100%" stopColor={color} stopOpacity="0"/>
+          </radialGradient>
+        ))}
+        <filter id="glow-filter">
+          <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+          <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      {/* Edges */}
+      {edges.filter(e=>e.visible!==false).map((e,i)=>{
+        const s=nodes.find(n=>n.id===e.source),t=nodes.find(n=>n.id===e.target);
+        if(!s||!t||!s.visible||!t.visible)return null;
+        const isHighlit=highlight&&(e.source===highlight||e.target===highlight);
+        const dim=highlight&&!isHighlit;
+        const color=NODE_COLORS[s.type]||NODE_COLORS[t.type]||'#fff';
+        return(
+          <line key={i} x1={s.x} y1={s.y} x2={t.x} y2={t.y}
+            stroke={isHighlit?color:'rgba(255,255,255,0.1)'}
+            strokeWidth={isHighlit?1.5:0.5}
+            opacity={dim?0.04:isHighlit?0.9:0.25}
+            style={isHighlit?{filter:`drop-shadow(0 0 2px ${color})`}:{}}/>
+        );
+      })}
+
+      {/* Nodes */}
+      {nodes.filter(n=>n.visible!==false).map(n=>{
+        const color=NODE_COLORS[n.type]||'#fff';
+        const r=n.size||6;
+        const isSelected=selected===n.id;
+        const isHov=hovered===n.id;
+        const dim=highlight&&!connectedIds?.has(n.id);
+        return(
+          <g key={n.id} style={{cursor:'pointer',opacity:dim?0.08:1,transition:'opacity 0.2s'}}
+            onMouseEnter={()=>setHovered(n.id)}
+            onMouseLeave={()=>setHovered(null)}
+            onClick={()=>onSelect(n.id===selected?null:n.id)}>
+            {/* Big outer glow for large nodes */}
+            {r>=8&&<circle cx={n.x} cy={n.y} r={r*3.5} fill={`url(#glow-${n.type})`} opacity={isHov||isSelected?0.8:0.3}/>}
+            {/* Smaller glow for all nodes */}
+            {(isHov||isSelected)&&<circle cx={n.x} cy={n.y} r={r*2.5} fill={`url(#glow-${n.type})`}/>}
+            {/* Selection ring */}
+            {isSelected&&<circle cx={n.x} cy={n.y} r={r+7} fill="none" stroke={color} strokeWidth={1.2} opacity={0.6} strokeDasharray="4 3"/>}
+            {/* Main dot */}
+            <circle cx={n.x} cy={n.y} r={isHov||isSelected?r+2:r}
+              fill={color}
+              opacity={isHov||isSelected?1:r>=9?0.85:0.6}
+              filter={r>=9||isHov||isSelected?'url(#glow-filter)':undefined}
+              style={{transition:'r 0.15s'}}/>
+            {/* Inner bright centre for large nodes */}
+            {r>=7&&<circle cx={n.x} cy={n.y} r={r*0.4} fill="#fff" opacity={0.5}/>}
+            {/* Label — always show for large nodes, hover for small */}
+            {(r>=9||isHov||isSelected)&&(
+              <text x={n.x} y={n.y-r-7} textAnchor="middle"
+                style={{fontSize:r>=9?10:8,fontFamily:'Space Grotesk',fontWeight:700,fill:color,pointerEvents:'none',
+                filter:isHov||isSelected||r>=9?`drop-shadow(0 0 3px ${color})`:'none'}}>
+                {n.label.length>18?n.label.slice(0,16)+'…':n.label}
+              </text>
+            )}
+            {/* Micro label for medium nodes */}
+            {r>=6&&r<9&&!isHov&&!isSelected&&(
+              <text x={n.x} y={n.y-r-5} textAnchor="middle"
+                style={{fontSize:7,fontFamily:'Space Grotesk',fontWeight:600,fill:color,pointerEvents:'none',opacity:0.6}}>
+                {n.label.length>12?n.label.slice(0,10)+'…':n.label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Phase2Analyse({project,onComplete}){
+  const W=800,H=520;
+  // Seed initial nodes — rich hierarchy from the start
+  const initNodes=useMemo(()=>[
+    // Central hub
+    {id:'brief',label:'Project Brief',type:'document',x:W/2,y:H/2,visible:true,size:14},
+    // PM doc placeholders — pre-seeded in a ring
+    {id:'doc_charter',label:'Charter',type:'document',x:W/2-200,y:H/2-100,visible:true,size:10},
+    {id:'doc_risk',label:'Risk Register',type:'document',x:W/2+200,y:H/2-100,visible:true,size:10},
+    {id:'doc_budget',label:'Budget',type:'document',x:W/2-220,y:H/2+80,visible:true,size:10},
+    {id:'doc_schedule',label:'Schedule',type:'document',x:W/2+210,y:H/2+90,visible:true,size:10},
+    // Pillar orbit — outer ring, spread wide
+    {id:'pillar_problem',label:'Problem Fit',type:'pillar',x:W/2,y:H*0.1,visible:false,size:9},
+    {id:'pillar_data',label:'Data Readiness',type:'pillar',x:W*0.85,y:H*0.25,visible:false,size:9},
+    {id:'pillar_tech',label:'Technical Stack',type:'pillar',x:W*0.88,y:H*0.72,visible:false,size:9},
+    {id:'pillar_talent',label:'Talent & Org',type:'pillar',x:W*0.55,y:H*0.92,visible:false,size:9},
+    {id:'pillar_exec',label:'Execution',type:'pillar',x:W*0.15,y:H*0.85,visible:false,size:9},
+    {id:'pillar_interop',label:'Interoperability',type:'pillar',x:W*0.08,y:H*0.35,visible:false,size:9},
+  ],[W,H]);
+  const initEdges=[
+    {source:'brief',target:'doc_charter'},{source:'brief',target:'doc_risk'},
+    {source:'brief',target:'doc_budget'},{source:'brief',target:'doc_schedule'},
+  ];
+  const{nodes,edges,addNode,addEdge}=useForceGraph(initNodes,initEdges,W,H);
+
+  const[selected,setSelected]=useState(null);
+  const[agentStates,setAgentStates]=useState(()=>{const s={};D.ALL_AGENTS.forEach(a=>{s[a.id]={status:'idle',message:''};});return s;});
+  const[feed,setFeed]=useState([]);
+  const[phase,setPhase]=useState('student');
+  const[expertVerdict,setExpertVerdict]=useState('');
+  const[gapPhase,setGapPhase]=useState(false);
+  const[gapIdx,setGapIdx]=useState(0);
+  const[gapQs,setGapQs]=useState([]);
+  const[gapAnswers,setGapAnswers]=useState({});
+  const[gapInput,setGapInput]=useState('');
+  const[gapLoading,setGapLoading]=useState(false);
+  const[confidence,setConfidence]=useState(0);
+  const[swarmComplete,setSwarmComplete]=useState(false);
+  const feedRef=useRef(null);
+  const started=useRef(false);
+  const nodeCount=useRef(1);
+
+  useEffect(()=>{if(feedRef.current)feedRef.current.scrollTop=feedRef.current.scrollHeight;},[feed]);
+
+  function addFeed(agentId,text,type='msg'){
+    setFeed(prev=>[...prev,{agentId,text,type,ts:Date.now()}]);
+  }
+  function setAgent(id,status,message=''){
+    setAgentStates(prev=>({...prev,[id]:{status,message}}));
+  }
+
+  // Add knowledge graph node when agent finds something
+  function dropNode(type,label,parentId='brief',size=6){
+    const angle=Math.random()*Math.PI*2;
+    // Larger nodes get more spread, smaller sub-nodes stay close to parent
+    const r=size>=8?90+Math.random()*130:45+Math.random()*80;
+    const id=`${type}_${nodeCount.current++}`;
+    const parentNode=nodes.find(n=>n.id===parentId)||{x:W/2,y:H/2};
+    addNode({id,label,type,x:parentNode.x+r*Math.cos(angle),y:parentNode.y+r*Math.sin(angle),visible:true,size});
+    addEdge({source:parentId,target:id});
+    return id;
+  }
+
+  // Reveal pre-seeded pillar nodes
+  function revealPillar(id){
+    // just mark visible via a forced re-render — we use addEdge to trigger
+    addEdge({source:'brief',target:id});
+  }
+
+  useEffect(()=>{
+    if(started.current)return;
+    started.current=true;
+
+    const hasRealDocs=project.uploadedFiles&&project.uploadedFiles.length>0;
+    const pmTypes=project.uploadedFiles?.filter(f=>f.pmType).map(f=>f.pmType.label).join(', ')||'';
+    const docCtx=project.docs?`${hasRealDocs?`REAL DOCUMENTS (${project.uploadedFiles.map(f=>f.file.name).join(', ')}):`:'CONTEXT:'}\n${project.docs.slice(0,5000)}`:'No supporting documents.';
+    const pmNote=pmTypes?`\nPM Documents: ${pmTypes}.`:'';
+
+    async function runSwarm(){
+      // ── STUDENTS ──
+      setPhase('student');
+      addFeed('system','▶ Phase 1: Student agents extracting…','system');
+
+      const prompts={
+        doc_reader:`Extract: project goal, current state, expected outcomes. Be specific.\nProject: ${project.name}\nBrief: ${project.brief}${pmNote}\n\n${docCtx}`,
+        entity_extractor:`Extract ALL: tech stack, team roles+counts, data sources, budget figures, timeline milestones.\nProject: ${project.name}\nBrief: ${project.brief}${pmNote}\n\n${docCtx}`,
+        data_profiler:`Assess data readiness: sources, volume, quality, latency, governance.\nProject: ${project.name}\nBrief: ${project.brief}${pmNote}\n\n${docCtx}`,
+        tech_scanner:`Map technical architecture: systems, integrations, MLOps, CI/CD.\nProject: ${project.name}\nBrief: ${project.brief}${pmNote}\n\n${docCtx}`,
+        risk_detector:`Top 3 risks with evidence. If Risk Register present, cite it.\nProject: ${project.name}\nBrief: ${project.brief}${pmNote}\n\n${docCtx}`,
+      };
+      const sSys=hasRealDocs?'You are a specialist AI agent analysing REAL uploaded project documents. Extract only explicitly stated facts. Cite document names. 2-3 sentences.':'You are a specialist AI agent. Extract only stated facts. 2-3 sentences.';
+      const extracted={};
+
+      for(const agent of D.AGENT_TIERS.student){
+        setAgent(agent.id,'active','Extracting…');
+        const result=await ai([{role:'user',content:prompts[agent.id]}],sSys);
+        extracted[agent.id]=result;
+        setAgent(agent.id,'done',result.slice(0,90)+'…');
+        addFeed(agent.id,result);
+        // Drop nodes based on agent type
+        if(agent.id==='doc_reader'){
+          // Objectives cluster
+          const objId=dropNode('document','Objectives','brief',8);
+          dropNode('insight','Success Criteria',objId,5);
+          dropNode('insight','KPIs',objId,5);
+          dropNode('insight','Scope',objId,5);
+          // Stakeholders cluster
+          const stakeId=dropNode('team','Stakeholders','brief',8);
+          dropNode('team','Executive Sponsor',stakeId,5);
+          dropNode('team','Business Owner',stakeId,5);
+          dropNode('team','End Users',stakeId,5);
+        }
+        if(agent.id==='entity_extractor'){
+          // Tech cluster
+          const techId=dropNode('tech','Tech Stack','brief',8);
+          ['python','aws','azure','databricks','snowflake','kafka','spark','sagemaker','mlflow','kubernetes','docker','tableau'].forEach(tech=>{
+            if((project.brief+(project.docs||'')).toLowerCase().includes(tech)){
+              const t=dropNode('tech',tech.charAt(0).toUpperCase()+tech.slice(1),techId,5);
+              // Sub-nodes for major platforms
+              if(tech==='aws'){dropNode('tech','S3',t,4);dropNode('tech','EC2',t,4);}
+              if(tech==='sagemaker'){dropNode('tech','Training Jobs',t,4);dropNode('tech','Endpoints',t,4);}
+              if(tech==='snowflake'){dropNode('tech','Data Warehouse',t,4);dropNode('tech','Queries',t,4);}
+            }
+          });
+          // Team cluster
+          const teamId=dropNode('team','Team','brief',8);
+          ['data scientist','ml engineer','mlops','product manager','data analyst','architect','developer'].forEach(role=>{
+            if((project.brief+(project.docs||'')).toLowerCase().includes(role.toLowerCase())){
+              dropNode('team',role.split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join(' '),teamId,5);
+            }
+          });
+          // Budget node with sub-items
+          const budgetId=dropNode('insight','Budget','brief',7);
+          dropNode('insight','CapEx',budgetId,4);
+          dropNode('insight','OpEx',budgetId,4);
+          dropNode('insight','Contingency',budgetId,4);
+        }
+        if(agent.id==='data_profiler'){
+          // Data cluster — rich sub-hierarchy
+          const dataId=dropNode('document','Data Sources','brief',9);
+          const rawId=dropNode('document','Raw Data',dataId,6);
+          dropNode('insight','Volume',rawId,4);
+          dropNode('insight','Frequency',rawId,4);
+          dropNode('insight','Format',rawId,4);
+          const qualId=dropNode('insight','Data Quality',dataId,6);
+          dropNode('insight','Completeness',qualId,4);
+          dropNode('insight','Accuracy',qualId,4);
+          dropNode('insight','Latency',qualId,4);
+          const govId=dropNode('insight','Governance',dataId,6);
+          dropNode('insight','Privacy',govId,4);
+          dropNode('insight','Labelling',govId,4);
+          dropNode('insight','Lineage',govId,4);
+        }
+        if(agent.id==='tech_scanner'){
+          // Infrastructure cluster
+          const infraId=dropNode('tech','Infrastructure','brief',9);
+          const mlopsId=dropNode('tech','MLOps',infraId,6);
+          dropNode('tech','CI/CD Pipeline',mlopsId,4);
+          dropNode('tech','Model Registry',mlopsId,4);
+          dropNode('tech','Monitoring',mlopsId,4);
+          const integId=dropNode('tech','Integrations',infraId,6);
+          dropNode('tech','APIs',integId,4);
+          dropNode('tech','Data Connectors',integId,4);
+          dropNode('tech','Auth Layer',integId,4);
+          const deployId=dropNode('tech','Deployment',infraId,6);
+          dropNode('tech','Serving',deployId,4);
+          dropNode('tech','Scaling',deployId,4);
+        }
+        if(agent.id==='risk_detector'){
+          // Risk cluster — tree structure
+          const riskRootId=dropNode('risk','Risk Profile','brief',10);
+          const techRiskId=dropNode('risk','Technical Risks',riskRootId,7);
+          dropNode('risk','Latency',techRiskId,5);
+          dropNode('risk','Integration Failure',techRiskId,5);
+          dropNode('risk','Model Drift',techRiskId,5);
+          const dataRiskId=dropNode('risk','Data Risks',riskRootId,7);
+          dropNode('risk','Quality Degradation',dataRiskId,5);
+          dropNode('risk','Privacy Breach',dataRiskId,5);
+          dropNode('risk','Bias / Ethics',dataRiskId,5);
+          const orgRiskId=dropNode('risk','Org Risks',riskRootId,7);
+          dropNode('risk','Talent Gap',orgRiskId,5);
+          dropNode('risk','Change Resistance',orgRiskId,5);
+          dropNode('risk','Sponsor Loss',orgRiskId,5);
+          // Gap cluster
+          const gapRootId=dropNode('gap','Gaps Detected','brief',8);
+          dropNode('gap','Explainability',gapRootId,5);
+          dropNode('gap','Model Governance',gapRootId,5);
+          dropNode('gap','SLA Definition',gapRootId,5);
+          dropNode('gap','OKR Framework',gapRootId,5);
+        }
+        await new Promise(r=>setTimeout(r,150));
+      }
+
+      // ── TEACHERS ──
+      setPhase('teacher');
+      addFeed('system','▶ Phase 2: Teacher agents debating…','system');
+      const ctx=Object.entries(extracted).map(([k,v])=>`${k}: ${v}`).join('\n');
+      const teacherPrompts={
+        problem_analyst:`Is this a well-scoped AI problem? What is unclear?\n${ctx}`,
+        feasibility_judge:`Is the technical approach feasible? What assumptions are wrong?\n${ctx}`,
+        value_estimator:`Is the ROI realistic? What value claims need validation?\n${ctx}`,
+        talent_assessor:`Is the team actually capable? What talent gaps exist?\n${ctx}`,
+      };
+      const tSys=`You are a senior analyst debating an AI project${hasRealDocs?' based on REAL uploaded documents':''}.Challenge assumptions, find weaknesses. 2-3 sentences, direct.`;
+      const debates={};
+
+      for(const agent of D.AGENT_TIERS.teacher){
+        setAgent(agent.id,'active','Debating…');
+        const result=await ai([{role:'user',content:teacherPrompts[agent.id]}],tSys);
+        debates[agent.id]=result;
+        setAgent(agent.id,'done',result.slice(0,90)+'…');
+        addFeed(agent.id,result);
+        // Add pillar nodes during teacher debate — with dimension sub-nodes
+        if(agent.id==='problem_analyst'){
+          revealPillar('pillar_problem');
+          revealPillar('pillar_data');
+          const p1=dropNode('pillar','Problem Fit','pillar_problem',7);
+          dropNode('insight','Structured',p1,4);dropNode('insight','Deployable',p1,4);dropNode('insight','Recurring',p1,4);
+          const p2=dropNode('pillar','Data Readiness','pillar_data',7);
+          dropNode('insight','Quality',p2,4);dropNode('insight','Availability',p2,4);dropNode('insight','Latency',p2,4);
+        }
+        if(agent.id==='feasibility_judge'){
+          revealPillar('pillar_tech');revealPillar('pillar_exec');
+          const p3=dropNode('pillar','Tech Stack','pillar_tech',7);
+          dropNode('insight','MLOps Maturity',p3,4);dropNode('insight','Integration',p3,4);dropNode('insight','Depth',p3,4);
+          const p4=dropNode('pillar','Execution','pillar_exec',7);
+          dropNode('insight','Leadership',p4,4);dropNode('insight','Change Mgmt',p4,4);dropNode('insight','Timeline',p4,4);
+        }
+        if(agent.id==='value_estimator'){
+          revealPillar('pillar_interop');
+          const p5=dropNode('pillar','Interoperability','pillar_interop',7);
+          dropNode('insight','Resources',p5,4);dropNode('insight','D&A Culture',p5,4);
+          const valueId=dropNode('insight','Value Drivers','brief',8);
+          dropNode('insight','Cost Reduction',valueId,5);dropNode('insight','Revenue Uplift',valueId,5);
+          dropNode('insight','Risk Mitigation',valueId,5);dropNode('insight','Productivity',valueId,5);
+        }
+        if(agent.id==='talent_assessor'){
+          revealPillar('pillar_talent');
+          const p6=dropNode('pillar','Talent & Org','pillar_talent',7);
+          dropNode('insight','Team Quality',p6,4);dropNode('insight','Citizen DS',p6,4);dropNode('insight','Skills Gap',p6,4);
+          const orgId=dropNode('team','Organisation','brief',8);
+          dropNode('team','Data Science',orgId,5);dropNode('team','Engineering',orgId,5);
+          dropNode('team','Business',orgId,5);dropNode('team','Leadership',orgId,5);
+        }
+        await new Promise(r=>setTimeout(r,150));
+      }
+
+      // ── EXPERT ──
+      setPhase('expert');
+      setAgent('virtual_cto','active','Synthesising verdict…');
+      addFeed('system','▶ Phase 3: Expert CTO synthesising…','system');
+      const allCtx=`STUDENT EXTRACTIONS:\n${ctx}\n\nTEACHER DEBATES:\n${Object.entries(debates).map(([k,v])=>`${k}: ${v}`).join('\n')}`;
+      const verdict=await ai([{role:'user',content:allCtx}],
+        'You are a Virtual CTO — final authority. Write 4 sentences: (1) what this project is, (2) strongest signal for investing, (3) single biggest risk, (4) preliminary verdict (INVEST/CONDITIONAL/KILL) with 1-line rationale. Be decisive.');
+      setExpertVerdict(verdict);
+      setAgent('virtual_cto','done',verdict.slice(0,100)+'…');
+      addFeed('virtual_cto',verdict);
+      // Add insight cluster from expert verdict
+      const verdictId=dropNode('insight','CTO Verdict','brief',12);
+      dropNode('insight','Investment Signal',verdictId,6);
+      dropNode('insight','Key Risk',verdictId,6);
+      dropNode('insight','Recommendation',verdictId,6);
+      dropNode('insight','Conditions',verdictId,6);
+      setSwarmComplete(true);
+
+      // ── GAP QUESTIONS ──
+      const gqResult=await ai([{role:'user',content:`Project: ${project.name}\nBrief: ${project.brief}\nSwarm: ${verdict}\nRole: ${project.role}`}],
+        'Generate 4 targeted gap-fill questions for this AI project. One per line. No numbers, no preamble. Role-appropriate.');
+      const qs=gqResult.split('\n').map(l=>l.trim()).filter(l=>l.length>10).slice(0,4);
+      setGapQs(qs);
+      setGapPhase(true);
+
+      onComplete({extracted,debates,verdict,graphNodes:nodes,graphEdges:edges});
+    }
+    runSwarm();
+  },[]);
+
+  async function sendGap(ans){
+    const q=gapQs[gapIdx];if(!q)return;
+    const userAns=(ans||gapInput||'').trim();
+    setGapAnswers(prev=>({...prev,[gapIdx]:{q,a:userAns||'(skipped)'}}));
+    setGapInput('');setGapLoading(true);
+    const followUp=await ai([{role:'user',content:q},{role:'assistant',content:userAns||'Skipped.'},{role:'user',content:'Acknowledge in 1 sentence.'}],
+      'You are the Gap Detector agent. Acknowledge the answer or state your inference. 1 sentence only.');
+    setGapAnswers(prev=>({...prev,[gapIdx]:{...prev[gapIdx],followUp}}));
+    setGapLoading(false);
+    setConfidence(Math.min(90,Math.round(((gapIdx+1)/gapQs.length)*75+15)));
+    if(gapIdx<gapQs.length-1)setGapIdx(g=>g+1);
+    else setGapPhase(false);
+  }
+
+  const selNode=nodes.find(n=>n.id===selected);
+
+  return(
+    <div style={{height:'calc(100vh - 52px)',display:'flex',overflow:'hidden'}}>
+      {/* Left: agent tiers */}
+      <div style={{width:240,flexShrink:0,borderRight:'1px solid var(--border)',display:'flex',flexDirection:'column',overflow:'hidden',background:'var(--void-2)'}}>
+        <div style={{padding:'14px 16px 8px',flexShrink:0}}>
+          <div className="label" style={{marginBottom:8}}>3-Tier Swarm</div>
+          <div className="prog">
+            <div className="prog-fill" style={{width:`${(Object.values(agentStates).filter(s=>s.status==='done').length/D.ALL_AGENTS.length)*100}%`,background:'linear-gradient(90deg,var(--purple),var(--green))'}}/>
+          </div>
+        </div>
+        <div style={{flex:1,overflow:'auto',padding:'8px 14px'}} className="dark-scroll">
+          {/* Students */}
+          <div className="tier-section student" style={{marginBottom:16}}>
+            <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:8}}>
+              <span className="badge badge-purple" style={{fontSize:8}}>STUDENT</span>
+              <span style={{fontSize:10,color:'var(--text-4)'}}>Extract facts</span>
+            </div>
+            {D.AGENT_TIERS.student.map(a=>{
+              const st=agentStates[a.id]||{status:'idle'};
+              return(
+                <div key={a.id} className={`agent-row ${st.status}`}>
+                  <div className="agent-dot" style={{background:`${a.color}20`,color:a.color,border:`1px solid ${a.color}40`}}>{a.glyph}</div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:11,fontWeight:600,color:'var(--text-1)'}}>{a.name}</div>
+                    {st.status==='active'&&<div style={{fontSize:10,color:a.color,marginTop:2}} className="pulsing">{st.message||'Processing…'}</div>}
+                    {st.status==='done'&&<div style={{fontSize:10,color:'var(--text-4)',marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{st.message}</div>}
+                  </div>
+                  {st.status==='done'&&<span style={{color:'var(--green)',fontSize:12,flexShrink:0}}>✓</span>}
+                  {st.status==='active'&&<Spin size={12} color={a.color}/>}
+                </div>
+              );
+            })}
+          </div>
+          {/* Teachers */}
+          <div className="tier-section teacher" style={{marginBottom:16}}>
+            <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:8}}>
+              <span className="badge badge-cyan" style={{fontSize:8}}>TEACHER</span>
+              <span style={{fontSize:10,color:'var(--text-4)'}}>Debate</span>
+            </div>
+            {D.AGENT_TIERS.teacher.map(a=>{
+              const st=agentStates[a.id]||{status:'idle'};
+              return(
+                <div key={a.id} className={`agent-row ${st.status}`}>
+                  <div className="agent-dot" style={{background:`${a.color}20`,color:a.color,border:`1px solid ${a.color}40`}}>{a.glyph}</div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:11,fontWeight:600,color:'var(--text-1)'}}>{a.name}</div>
+                    {st.status==='active'&&<div style={{fontSize:10,color:a.color,marginTop:2}} className="pulsing">Debating…</div>}
+                    {st.status==='done'&&<div style={{fontSize:10,color:'var(--text-4)',marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{st.message}</div>}
+                  </div>
+                  {st.status==='done'&&<span style={{color:'var(--green)',fontSize:12,flexShrink:0}}>✓</span>}
+                  {st.status==='active'&&<Spin size={12} color={a.color}/>}
+                </div>
+              );
+            })}
+          </div>
+          {/* Expert */}
+          <div className="tier-section expert">
+            <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:8}}>
+              <span className="badge badge-gold" style={{fontSize:8}}>EXPERT</span>
+              <span style={{fontSize:10,color:'var(--text-4)'}}>Decide</span>
+            </div>
+            {D.AGENT_TIERS.expert.map(a=>{
+              const st=agentStates[a.id]||{status:'idle'};
+              return(
+                <div key={a.id} className={`agent-row ${st.status}`}>
+                  <div className="agent-dot" style={{background:`${a.color}20`,color:a.color,border:`1px solid ${a.color}60`,boxShadow:st.status==='active'?`0 0 12px ${a.color}`:undefined}}>{a.glyph}</div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:11,fontWeight:700,color:'var(--gold)'}}>{a.name}</div>
+                    {st.status==='active'&&<div style={{fontSize:10,color:'var(--gold)',marginTop:2}} className="pulsing">Synthesising…</div>}
+                    {st.status==='done'&&<div style={{fontSize:10,color:'var(--text-4)',marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{st.message}</div>}
+                  </div>
+                  {st.status==='done'&&<span style={{color:'var(--gold)',fontSize:14,flexShrink:0}}>★</span>}
+                  {st.status==='active'&&<Spin size={12} color="var(--gold)"/>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Centre: Obsidian graph */}
+      <div style={{flex:'1 1 0',display:'flex',flexDirection:'column',overflow:'hidden',position:'relative',minWidth:0}}>
+        <div style={{padding:'8px 16px',borderBottom:'1px solid var(--border)',display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
+          <span style={{fontWeight:700,fontSize:13,color:'var(--text-1)'}}>Knowledge Graph</span>
+          <span className={`badge ${swarmComplete?'badge-green':'badge-purple'}`} style={{fontSize:9}}>{swarmComplete?'✓ Complete':'⚡ Building live'}</span>
+          <div style={{flex:1}}/>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            {Object.entries(NODE_COLORS).map(([type,color])=>(
+              <span key={type} style={{fontSize:9,color,display:'flex',alignItems:'center',gap:3}}>
+                <span style={{width:5,height:5,borderRadius:'50%',background:color,display:'inline-block',boxShadow:`0 0 4px ${color}`}}/>
+                {type}
+              </span>
+            ))}
+          </div>
+          <div style={{background:'var(--glass-2)',border:'1px solid var(--border)',borderRadius:6,padding:'3px 10px',marginLeft:8,flexShrink:0}}>
+            <span style={{fontFamily:'var(--mono)',fontSize:9,color:'var(--text-3)'}}>{nodes.filter(n=>n.visible!==false).length} nodes · {edges.length} edges</span>
+          </div>
+        </div>
+        <div style={{flex:1,position:'relative',overflow:'hidden'}}>
+          <div style={{position:'absolute',inset:0,background:'radial-gradient(ellipse at 50% 50%, rgba(124,58,237,0.06) 0%, transparent 60%)'}}>
+            <ObsidianGraph nodes={nodes} edges={edges} W={W} H={H} selected={selected} onSelect={setSelected}/>
+          </div>
+          {/* Selected node tooltip */}
+          {selNode&&(
+            <div className="fade-in" style={{position:'absolute',bottom:16,left:16,background:'rgba(13,13,26,0.95)',border:`1px solid ${NODE_COLORS[selNode.type]||'var(--border)'}`,borderRadius:10,padding:'12px 16px',maxWidth:280,backdropFilter:'blur(12px)',zIndex:10}}>
+              <div style={{fontWeight:700,fontSize:13,color:NODE_COLORS[selNode.type]||'var(--text-1)',marginBottom:4}}>{selNode.label}</div>
+              <span className="badge" style={{background:`${NODE_COLORS[selNode.type]}18`,color:NODE_COLORS[selNode.type],border:`1px solid ${NODE_COLORS[selNode.type]}30`,marginBottom:6,display:'inline-flex',fontSize:9}}>{selNode.type}</span>
+              <p style={{fontSize:11,color:'var(--text-3)',lineHeight:1.5,marginTop:6}}>
+                {selNode.type==='risk'?'Risk signal — targeted remediation required.':
+                 selNode.type==='gap'?'Knowledge gap — gap-fill questions will address this.':
+                 selNode.type==='tech'?'Technology entity extracted from project documents.':
+                 selNode.type==='pillar'?'Assessment pillar — scored across multiple dimensions.':
+                 selNode.type==='team'?'Team or stakeholder role identified.':
+                 selNode.type==='insight'?'Strategic insight from swarm analysis.':
+                 'Extracted from project documents.'}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Right: feed + gap fill */}
+      <div style={{width:300,flexShrink:0,borderLeft:'1px solid var(--border)',display:'flex',flexDirection:'column',overflow:'hidden',background:'var(--void-2)'}}>
+        {!gapPhase?(
+          <>
+            <div style={{padding:'10px 14px',borderBottom:'1px solid var(--border)',flexShrink:0}}>
+              <span style={{fontWeight:700,fontSize:13}}>Live Analysis Feed</span>
+            </div>
+            <div ref={feedRef} style={{flex:1,overflow:'auto',padding:'12px 14px',display:'flex',flexDirection:'column',gap:10}} className="dark-scroll">
+              {feed.length===0&&(
+                <div style={{textAlign:'center',padding:40,color:'var(--text-4)'}}>
+                  <Spin size={28}/><p style={{marginTop:12,fontSize:12}}>Initialising swarm…</p>
+                </div>
+              )}
+              {feed.map((msg,i)=>{
+                if(msg.type==='system')return(
+                  <div key={i} className="fade-in" style={{textAlign:'center'}}>
+                    <span style={{fontSize:10,color:'var(--text-4)',background:'var(--glass)',padding:'3px 10px',borderRadius:20}}>{msg.text}</span>
+                  </div>
+                );
+                const agent=D.ALL_AGENTS.find(a=>a.id===msg.agentId);
+                if(!agent)return null;
+                return(
+                  <div key={i} className="fade-up" style={{borderLeft:`2px solid ${agent.color}`,paddingLeft:10}}>
+                    <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:4}}>
+                      <span style={{fontSize:12,color:agent.color}}>{agent.glyph}</span>
+                      <span style={{fontSize:11,fontWeight:700,color:'var(--text-1)'}}>{agent.name}</span>
+                      <span className={`badge ${agent.tier==='student'?'badge-purple':agent.tier==='teacher'?'badge-cyan':'badge-gold'}`} style={{fontSize:8}}>{agent.tier}</span>
+                    </div>
+                    <p style={{fontSize:12,color:'var(--text-2)',lineHeight:1.6}}>{msg.text}</p>
+                  </div>
+                );
+              })}
+              {swarmComplete&&expertVerdict&&(
+                <div className="fade-up" style={{background:'linear-gradient(135deg,rgba(232,185,49,0.08),rgba(7,7,14,0.8))',border:'1px solid rgba(232,185,49,0.2)',borderRadius:10,padding:'14px'}}>
+                  <div style={{fontSize:10,fontWeight:700,color:'var(--gold)',letterSpacing:'0.08em',textTransform:'uppercase',marginBottom:8}}>★ Expert CTO — Final Synthesis</div>
+                  <p style={{fontSize:12,lineHeight:1.7,color:'var(--text-2)'}}>{expertVerdict}</p>
+                </div>
+              )}
+            </div>
+          </>
+        ):(
+          /* Gap fill */
+          <>
+            <div style={{padding:'10px 14px',borderBottom:'1px solid var(--border)',flexShrink:0,display:'flex',alignItems:'center',gap:8}}>
+              <span style={{fontWeight:700,fontSize:13}}>Gap Detector</span>
+              <span className="badge badge-gold" style={{fontSize:9}}>Claude</span>
+              <div style={{flex:1}}/>
+              <div style={{display:'flex',alignItems:'center',gap:4}}>
+                <div className="prog" style={{width:60}}><div className="prog-fill" style={{width:`${confidence}%`,background:'var(--gold)'}}/></div>
+                <span style={{fontFamily:'var(--mono)',fontSize:10,color:'var(--gold)'}}>{confidence}%</span>
+              </div>
+            </div>
+            <div ref={feedRef} style={{flex:1,overflow:'auto',padding:'12px 14px',display:'flex',flexDirection:'column',gap:10}} className="dark-scroll">
+              <div className="fade-in" style={{textAlign:'center'}}>
+                <span style={{fontSize:10,color:'var(--text-4)',background:'var(--glass)',padding:'3px 10px',borderRadius:20}}>Filling knowledge gaps · {gapQs.length} questions</span>
+              </div>
+              {gapQs.slice(0,gapIdx+1).map((q,i)=>(
+                <React.Fragment key={i}>
+                  <div className="msg-ai fade-up" style={{borderLeft:'2px solid var(--gold)',paddingLeft:12}}>
+                    <div style={{fontSize:10,color:'var(--gold)',marginBottom:4}}>◎ Q{i+1}</div>
+                    {q}
+                  </div>
+                  {gapAnswers[i]&&(
+                    <>
+                      <div className="msg-user fade-up">{gapAnswers[i].a}</div>
+                      {gapAnswers[i].followUp&&<div className="msg-ai fade-up" style={{fontSize:11,opacity:0.7}}>{gapAnswers[i].followUp}</div>}
+                    </>
+                  )}
+                </React.Fragment>
+              ))}
+              {gapLoading&&<div className="msg-ai"><span className="pulsing" style={{color:'var(--text-3)'}}>● ● ●</span></div>}
+              {!gapPhase&&(
+                <div className="fade-up" style={{background:'var(--green-dim)',border:'1px solid rgba(16,185,129,0.2)',borderRadius:8,padding:'12px 14px'}}>
+                  <div style={{fontWeight:700,fontSize:13,color:'var(--green)',marginBottom:4}}>✓ Analysis complete</div>
+                  <p style={{fontSize:12,color:'var(--text-2)'}}>Confidence: {confidence}%</p>
+                </div>
+              )}
+            </div>
+            {gapPhase&&!gapLoading&&(
+              <div style={{padding:'10px 12px',borderTop:'1px solid var(--border)',display:'flex',gap:8,flexShrink:0}}>
+                <input className="inp" style={{flex:1,fontSize:12}} value={gapInput} onChange={e=>setGapInput(e.target.value)} placeholder="Your answer…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendGap();}}}/>
+                <button className="btn btn-gold btn-sm" onClick={()=>sendGap()}>Send</button>
+                <button className="btn btn-glass btn-sm" onClick={()=>sendGap('')}>Skip</button>
+              </div>
+            )}
+            {gapPhase&&(
+              <div style={{padding:'6px 12px',borderTop:'1px solid var(--border)',flexShrink:0,display:'flex',justifyContent:'center'}}>
+                <button className="btn btn-ghost btn-sm" style={{fontSize:11}} onClick={()=>{setGapPhase(false);setConfidence(20);}}>Skip All → Calculate Score</button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// PHASE 3: SCORE REVEAL
+// ──────────────────────────────────────────────────────────────────────────────
+function Phase3Score({project,swarmData,onNext}){
+  const[dims,setDims]=useState(D.DIMENSIONS.map(d=>({...d})));
+  const[ps,setPs]=useState(()=>D.computePillarScores(D.DIMENSIONS));
+  const[overall,setOverall]=useState(()=>D.getOverallScore(D.computePillarScores(D.DIMENSIONS)));
+  const[displayScore,setDisplayScore]=useState(0);
+  const[showVerdict,setShowVerdict]=useState(false);
+  const[narrative,setNarrative]=useState('');
+  const[ctoChat,setCtoChat]=useState([]);
+  const[ctoInput,setCtoInput]=useState('');
+  const[ctoLoading,setCtoLoading]=useState(false);
+  const[decision,setDecision]=useState(null);
+  const[decisionReason,setDecisionReason]=useState('');
+  const[tab,setTab]=useState('radar');
+  const chatRef=useRef(null);
+  const started=useRef(false);
+  const verdict=D.getVerdict(overall);
+
+  // Count-up animation
+  useEffect(()=>{
+    let start=0,end=overall;
+    const step=()=>{
+      start+=Math.ceil((end-start)/6)||1;
+      setDisplayScore(Math.min(start,end));
+      if(start<end)setTimeout(step,30);
+      else setTimeout(()=>setShowVerdict(true),200);
+    };
+    setTimeout(step,300);
+  },[overall]);
+
+  useEffect(()=>{if(chatRef.current)chatRef.current.scrollTop=chatRef.current.scrollHeight;},[ctoChat,ctoLoading]);
+
+  useEffect(()=>{
+    if(!started.current){
+      started.current=true;
+      generateNarrative();
+    }
+  },[]);
+
+  async function generateNarrative(){
+    const ctx=`Project: ${project.name}\nScore: ${overall}/100\nVerdict: ${verdict.label}\nPillars: ${D.PILLARS.map(p=>`${p.name}:${ps[p.id]}`).join(', ')}\nSwarm: ${swarmData?.verdict?.slice(0,200)||'N/A'}`;
+    const text=await ai([{role:'user',content:ctx}],
+      'You are a Virtual CTO giving an executive verdict. 2 sentences: strongest reason to invest, then key risk. Then state "Verdict: INVEST/CONDITIONAL/KILL" + 1-line rationale. Be decisive.');
+    setNarrative(text);
+    setCtoChat([{role:'assistant',content:`Score: ${overall}/100 — ${verdict.label}. ${text}\n\nAsk me anything, or use the Kill/Invest buttons below.`}]);
+  }
+
+  function updateDim(id,val){
+    const updated=dims.map(d=>d.id===id?{...d,score:val}:d);
+    setDims(updated);
+    const newPs=D.computePillarScores(updated);
+    setPs(newPs);
+    setOverall(D.getOverallScore(newPs));
+  }
+
+  async function sendCto(){
+    if(!ctoInput.trim()||ctoLoading)return;
+    const msg=ctoInput.trim();setCtoInput('');
+    setCtoChat(prev=>[...prev,{role:'user',content:msg}]);
+    setCtoLoading(true);
+    const ctx=`Project: ${project.name}, Score: ${overall}/100, Verdict: ${verdict.label}`;
+    const result=await ai([...ctoChat,{role:'user',content:msg}],
+      `You are a Virtual CTO. Context: ${ctx}. Direct, executive-level. 3 sentences max.`);
+    setCtoChat(prev=>[...prev,{role:'assistant',content:result}]);
+    setCtoLoading(false);
+  }
+
+  async function makeDecision(d){
+    setDecision(d);
+    const result=await ai([{role:'user',content:`Decision: ${d} on "${project.name}" (score ${overall}/100). Write 2-sentence board rationale.`}],
+      'Board-level CTO writing a decision rationale. Precise, 2 sentences.');
+    setDecisionReason(result);
+    setCtoChat(prev=>[...prev,{role:'assistant',content:`Decision locked: ${d}. ${result}`}]);
+  }
+
+  const verdictColor=verdict.label==='INVEST'?'var(--green)':verdict.label==='CONDITIONAL'?'var(--gold)':'var(--red)';
+
+  // Simple radar using SVG
+  const n=D.PILLARS.length,cx=110,cy=110,r=80;
+  const angles=D.PILLARS.map((_,i)=>(i*2*Math.PI/n)-Math.PI/2);
+  const pt=(val,a)=>({x:cx+r*(val/100)*Math.cos(a),y:cy+r*(val/100)*Math.sin(a)});
+  const scorePts=D.PILLARS.map((p,i)=>pt(ps[p.id]||0,angles[i]));
+  const benchPts=D.PILLARS.map((p,i)=>pt(p.benchmark,angles[i]));
+  const toPath=pts=>pts.map((p,i)=>`${i===0?'M':'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')+'Z';
+
+  return(
+    <div style={{height:'calc(100vh - 52px)',display:'flex',overflow:'hidden'}}>
+      {/* Left: score hero */}
+      <div style={{flex:'0 0 380px',borderRight:'1px solid var(--border)',display:'flex',flexDirection:'column',overflow:'hidden',background:'var(--void-2)'}}>
+        {/* Big score */}
+        <div style={{padding:'32px 28px',background:'linear-gradient(180deg,rgba(124,58,237,0.1),transparent)',borderBottom:'1px solid var(--border)',flexShrink:0}}>
+          <div style={{display:'flex',alignItems:'flex-end',gap:12,marginBottom:12}}>
+            <div className="score-number">{displayScore}</div>
+            <div style={{marginBottom:16,color:'var(--text-3)',fontFamily:'var(--mono)',fontSize:18}}>/100</div>
+          </div>
+          {showVerdict&&(
+            <div className="verdict-word" style={{color:verdictColor,textShadow:`0 0 20px ${verdictColor}40`}}>
+              {verdict.icon} {verdict.label}
+            </div>
+          )}
+          <p style={{fontSize:12,color:'var(--text-3)',lineHeight:1.6,marginTop:12}}>{narrative.slice(0,100)}{narrative.length>100?'…':''}</p>
+        </div>
+        {/* Pillar bars */}
+        <div style={{padding:'16px 20px',borderBottom:'1px solid var(--border)',flexShrink:0}}>
+          {D.PILLARS.map(p=>(
+            <div key={p.id} style={{marginBottom:10}}>
+              <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}>
+                <span style={{fontSize:11,color:'var(--text-2)',fontWeight:500}}>{p.name}</span>
+                <span style={{fontFamily:'var(--mono)',fontSize:11,color:p.color}}>{ps[p.id]||0}</span>
+              </div>
+              <div className="pillar-track">
+                <div className="pillar-fill" style={{width:`${ps[p.id]||0}%`,background:`linear-gradient(90deg,${p.color}80,${p.color})`}}/>
+              </div>
+            </div>
+          ))}
+        </div>
+        {/* Kill/Save */}
+        <div style={{padding:'14px 20px',borderBottom:'1px solid var(--border)',flexShrink:0}}>
+          <div className="label" style={{marginBottom:10}}>CTO Decision</div>
+          {!decision?(
+            <div style={{display:'flex',gap:8}}>
+              <button className="btn btn-sm" style={{flex:1,justifyContent:'center',background:'var(--green-dim)',color:'var(--green)',border:'1px solid rgba(16,185,129,0.3)',fontSize:11}} onClick={()=>makeDecision('INVEST')}>✅ INVEST</button>
+              <button className="btn btn-sm" style={{flex:1,justifyContent:'center',background:'var(--gold-dim)',color:'var(--gold)',border:'1px solid rgba(232,185,49,0.3)',fontSize:11}} onClick={()=>makeDecision('CONDITIONAL')}>⚠ CONDITIONAL</button>
+              <button className="btn btn-sm" style={{flex:1,justifyContent:'center',background:'var(--red-dim)',color:'var(--red)',border:'1px solid rgba(239,68,68,0.3)',fontSize:11}} onClick={()=>makeDecision('KILL')}>🛑 KILL</button>
+            </div>
+          ):(
+            <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>
+              <span className={`badge ${decision==='INVEST'?'badge-green':decision==='CONDITIONAL'?'badge-gold':'badge-red'}`} style={{flexShrink:0}}>{decision==='INVEST'?'✅':decision==='CONDITIONAL'?'⚠️':'🛑'} {decision}</span>
+              <p style={{fontSize:11,color:'var(--text-3)',lineHeight:1.5,flex:1}}>{decisionReason.slice(0,100)}…</p>
+              <button className="btn btn-ghost btn-sm" style={{fontSize:10,flexShrink:0}} onClick={()=>{setDecision(null);setDecisionReason('');}}>↩</button>
+            </div>
+          )}
+        </div>
+        {/* Radar */}
+        <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden',padding:8}}>
+          <svg width={220} height={220} viewBox="0 0 220 220">
+            {[25,50,75,100].map(ring=>(
+              <polygon key={ring} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={0.8}
+                points={angles.map(a=>`${(cx+r*(ring/100)*Math.cos(a)).toFixed(1)},${(cy+r*(ring/100)*Math.sin(a)).toFixed(1)}`).join(' ')}/>
+            ))}
+            {angles.map((a,i)=><line key={i} x1={cx} y1={cy} x2={cx+r*Math.cos(a)} y2={cy+r*Math.sin(a)} stroke="rgba(255,255,255,0.06)" strokeWidth={0.8}/>)}
+            <path d={toPath(benchPts)} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={1} strokeDasharray="3 3"/>
+            <path d={toPath(scorePts)} fill="rgba(168,85,247,0.12)" stroke="var(--purple-bright)" strokeWidth={2}/>
+            {scorePts.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r={3} fill="var(--purple-bright)" stroke="var(--void-2)" strokeWidth={1.5} style={{filter:'drop-shadow(0 0 4px var(--purple-bright))'}}/>)}
+            {D.PILLARS.map((p,i)=>{
+              const lx=cx+(r+18)*Math.cos(angles[i]),ly=cy+(r+18)*Math.sin(angles[i]);
+              return<text key={i} x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" style={{fontSize:8,fontWeight:600,fill:p.color,fontFamily:'Space Grotesk'}}>{p.name.split(' ')[0]}</text>;
+            })}
+          </svg>
+        </div>
+        <div style={{padding:'12px 20px',borderTop:'1px solid var(--border)',flexShrink:0}}>
+          <button className="btn btn-gold" style={{width:'100%',justifyContent:'center'}} onClick={()=>onNext({pillarScores:ps,overall,decision,decisionReason,narrative})}>
+            See Causal Actions & Board Report →
+          </button>
+        </div>
+      </div>
+
+      {/* Right: tabs */}
+      <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        <div style={{padding:'0 20px',borderBottom:'1px solid var(--border)',flexShrink:0,display:'flex',gap:0}}>
+          {[['radar','📊 Pillars'],['sliders','⚙ Dimensions'],['cto','★ CTO Chat']].map(([id,label])=>(
+            <button key={id} onClick={()=>setTab(id)}
+              style={{padding:'12px 16px',background:'none',border:'none',cursor:'pointer',fontSize:13,fontWeight:tab===id?600:400,
+              color:tab===id?'var(--text-1)':'var(--text-3)',borderBottom:`2px solid ${tab===id?'var(--purple-bright)':'transparent'}`,marginBottom:-1,transition:'all 0.15s'}}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div style={{flex:1,overflow:'auto',padding:'20px'}} className="dark-scroll">
+          {tab==='radar'&&(
+            <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:12}}>
+              {D.PILLARS.map(pillar=>{
+                const pillarDims=dims.filter(d=>d.pillar===pillar.id);
+                return(
+                  <div key={pillar.id} className="glass-card" style={{padding:'16px',borderTop:`2px solid ${pillar.color}`}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:10}}>
+                      <span style={{fontWeight:700,fontSize:13,color:pillar.color}}>{pillar.name}</span>
+                      <span style={{fontFamily:'var(--mono)',fontSize:18,fontWeight:700,color:'var(--text-1)'}}>{ps[pillar.id]||0}</span>
+                    </div>
+                    <div className="pillar-track" style={{marginBottom:12}}>
+                      <div className="pillar-fill" style={{width:`${ps[pillar.id]||0}%`,background:pillar.color}}/>
+                    </div>
+                    {pillarDims.map(d=>(
+                      <div key={d.id} style={{display:'flex',gap:8,alignItems:'center',marginBottom:6}}>
+                        <div style={{width:6,height:6,borderRadius:'50%',flexShrink:0,background:d.risk==='high'?'var(--red)':d.risk==='medium'?'var(--amber)':'var(--green)'}}/>
+                        <span style={{fontSize:11,color:'var(--text-2)',flex:1}}>{d.name}</span>
+                        <span style={{fontFamily:'var(--mono)',fontSize:10,color:'var(--text-3)'}}>{d.score.toFixed(1)}</span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {tab==='sliders'&&(
+            <div>
+              <p style={{fontSize:12,color:'var(--text-3)',marginBottom:16}}>Drag any dimension to recalculate the score live.</p>
+              {D.PILLARS.map(pillar=>(
+                <div key={pillar.id} style={{marginBottom:24}}>
+                  <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:10}}>
+                    <div style={{width:8,height:8,borderRadius:'50%',background:pillar.color}}/>
+                    <span style={{fontWeight:700,fontSize:13,color:pillar.color}}>{pillar.name}</span>
+                    <span style={{fontFamily:'var(--mono)',fontSize:12,color:'var(--text-3)',marginLeft:'auto'}}>{ps[pillar.id]||0}/100</span>
+                  </div>
+                  {dims.filter(d=>d.pillar===pillar.id).map(d=>(
+                    <div key={d.id} style={{marginBottom:12,paddingLeft:16}}>
+                      <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}>
+                        <div style={{display:'flex',alignItems:'center',gap:6}}>
+                          <span style={{width:5,height:5,borderRadius:'50%',background:d.risk==='high'?'var(--red)':d.risk==='medium'?'var(--amber)':'var(--green)',display:'inline-block'}}/>
+                          <span style={{fontSize:12,color:'var(--text-2)'}}>{d.name}</span>
+                        </div>
+                        <span style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--text-3)'}}>{d.score.toFixed(1)}/5</span>
+                      </div>
+                      <input type="range" min={1} max={5} step={0.1} value={d.score}
+                        onChange={e=>updateDim(d.id,parseFloat(e.target.value))}
+                        style={{accentColor:pillar.color}}/>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+          {tab==='cto'&&(
+            <div style={{display:'flex',flexDirection:'column',height:'100%',gap:0}}>
+              <div ref={chatRef} style={{flex:1,display:'flex',flexDirection:'column',gap:12,marginBottom:16,minHeight:0}}>
+                {ctoChat.map((m,i)=>(
+                  <div key={i} className={`${m.role==='user'?'msg-user':'msg-ai'} fade-up`}>{m.content}</div>
+                ))}
+                {ctoLoading&&<div className="msg-ai"><span className="pulsing" style={{color:'var(--text-3)'}}>● ● ●</span></div>}
+              </div>
+              <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:10}}>
+                {["Why is my talent score low?","What's the biggest risk?","Compare to benchmark","Should I kill this?"].map(p=>(
+                  <button key={p} className="btn btn-glass btn-sm" style={{fontSize:11}} onClick={()=>setCtoInput(p)}>{p}</button>
+                ))}
+              </div>
+              <div style={{display:'flex',gap:8}}>
+                <input className="inp" style={{flex:1,fontSize:13}} value={ctoInput} onChange={e=>setCtoInput(e.target.value)} placeholder="Ask the Virtual CTO…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendCto();}}}/>
+                <button className="btn btn-purple" onClick={sendCto} disabled={ctoLoading||!ctoInput.trim()}>Send</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// PHASE 4: BOARD DASHBOARD
+// ──────────────────────────────────────────────────────────────────────────────
+function Phase4Board({project,scoreData}){
+  const[tab,setTab]=useState('portfolio');
+  const[budget,setBudget]=useState(1.0);
+  const[timeline,setTimeline]=useState(7);
+  const[execSummary,setExecSummary]=useState('');
+  const[summaryLoading,setSummaryLoading]=useState(false);
+  const[plan,setPlan]=useState([]);
+  const[actionReasons,setActionReasons]=useState({});
+  const[reasonLoading,setReasonLoading]=useState({});
+  const started=useRef(false);
+
+  const allProjects=D.EXAMPLE_PROJECTS.map(p=>
+    p.id==='gtc'?{...p,score:scoreData?.overall||p.score,verdict:D.getVerdict(scoreData?.overall||p.score).label}:p
+  );
+  const adjScore=Math.min(100,Math.round((scoreData?.overall||70)+(budget-1)*10+(7-timeline)*0.5));
+  const adjROI=Math.round(175+(budget-1)*45);
+
+  useEffect(()=>{
+    if(!started.current){started.current=true;genSummary();}
+  },[]);
+
+  async function genSummary(){
+    setSummaryLoading(true);
+    const lines=allProjects.map(p=>`${p.name}: ${p.score}/100 — ${p.verdict}`).join('\n');
+    const text=await ai([{role:'user',content:`AI Portfolio:\n${lines}\n\nWrite 4-sentence board investment summary: (1) portfolio recommendation, (2) project to prioritise, (3) project to kill/pause, (4) one board-level condition.`}],
+      'You are a CTO writing a board investment memo. Executive-level, specific. 4 sentences max.');
+    setExecSummary(text);setSummaryLoading(false);
+  }
+
+  async function getActionReason(action){
+    if(actionReasons[action.id]||reasonLoading[action.id])return;
+    setReasonLoading(prev=>({...prev,[action.id]:true}));
+    const text=await ai([{role:'user',content:`For project scoring ${scoreData?.overall||70}/100, explain in 2 sentences why "${action.title}" matters for the ${action.pillar} pillar.`}],
+      'AI investment advisor. 2 sentences, specific, no fluff.');
+    setActionReasons(prev=>({...prev,[action.id]:text}));
+    setReasonLoading(prev=>({...prev,[action.id]:false}));
+  }
+
+  const totalLift=plan.reduce((s,id)=>s+(D.RECOMMENDED_ACTIONS.find(a=>a.id===id)?.lift||0),0);
+  const priorityColor={Critical:'var(--red)',High:'var(--amber)',Medium:'var(--cyan)'};
+  const currentVerdict=D.getVerdict(adjScore);
+
+  return(
+    <div style={{height:'calc(100vh - 52px)',display:'flex',flexDirection:'column',overflow:'auto',background:'var(--void-2)'}} className="dark-scroll">
+      {/* Verdict banner */}
+      <div style={{margin:'16px 20px 0',background:`linear-gradient(135deg,rgba(${currentVerdict.label==='INVEST'?'16,185,129':currentVerdict.label==='CONDITIONAL'?'232,185,49':'239,68,68'},0.08),rgba(7,7,14,0.9))`,border:`1px solid rgba(${currentVerdict.label==='INVEST'?'16,185,129':currentVerdict.label==='CONDITIONAL'?'232,185,49':'239,68,68'},0.2)`,borderRadius:14,padding:'24px 28px',display:'flex',alignItems:'stretch',gap:24,flexShrink:0}}>
+        <div style={{flex:1}}>
+          <div className="label" style={{marginBottom:8}}>Board Investment Dashboard · {project?.name}</div>
+          <div style={{display:'flex',alignItems:'baseline',gap:12,marginBottom:16}}>
+            <span style={{fontFamily:'var(--font-display)',fontSize:64,fontWeight:800,lineHeight:1,color:'#fff'}}>{adjScore}</span>
+            <div>
+              <div style={{fontFamily:'var(--mono)',fontSize:16,fontWeight:700,color:currentVerdict.label==='INVEST'?'var(--green)':currentVerdict.label==='CONDITIONAL'?'var(--gold)':'var(--red)'}}>{currentVerdict.icon} {currentVerdict.label}</div>
+              <div style={{fontSize:11,color:'var(--text-3)',marginTop:2}}>5-pillar weighted assessment</div>
+            </div>
+          </div>
+          <div style={{display:'flex',gap:14}}>
+            {D.PILLARS.map(p=>(
+              <div key={p.id} style={{flex:1}}>
+                <div style={{fontSize:9,color:'var(--text-4)',marginBottom:4}}>{p.name.split(' ')[0]}</div>
+                <div className="pillar-track"><div className="pillar-fill" style={{width:`${scoreData?.pillarScores?.[p.id]||p.benchmark}%`,background:p.color}}/></div>
+                <div style={{fontFamily:'var(--mono)',fontSize:9,color:'var(--text-4)',marginTop:2}}>{scoreData?.pillarScores?.[p.id]||p.benchmark}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {scoreData?.decision&&(
+          <div style={{width:180,background:'var(--glass-2)',border:`1px solid rgba(${scoreData.decision==='INVEST'?'16,185,129':scoreData.decision==='CONDITIONAL'?'232,185,49':'239,68,68'},0.3)`,borderRadius:10,padding:16,textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+            <div style={{fontSize:32,marginBottom:6}}>{scoreData.decision==='INVEST'?'✅':scoreData.decision==='CONDITIONAL'?'⚠️':'🛑'}</div>
+            <div style={{fontFamily:'var(--mono)',fontSize:15,fontWeight:800,color:scoreData.decision==='INVEST'?'var(--green)':scoreData.decision==='CONDITIONAL'?'var(--gold)':'var(--red)'}}>{scoreData.decision}</div>
+            <p style={{fontSize:10,color:'var(--text-4)',marginTop:6,lineHeight:1.4}}>{scoreData.decisionReason?.slice(0,70)}…</p>
+          </div>
+        )}
+      </div>
+
+      {/* KPI row */}
+      <div style={{display:'flex',margin:'12px 20px',background:'var(--glass)',border:'1px solid var(--border)',borderRadius:10,overflow:'hidden',flexShrink:0}}>
+        {[['📈','Projected ROI',`${adjROI}%`],['🎯','Success Prob.','81%'],['⏱','Time to Value',`${timeline}mo`],['💰','Payback','4mo'],['💵','Total Impact','$861K']].map(([ic,l,v],i,arr)=>(
+          <div key={l} style={{flex:1,padding:'14px',borderRight:i<arr.length-1?'1px solid var(--border)':'none',textAlign:'center'}}>
+            <div style={{fontSize:10,color:'var(--text-3)',marginBottom:4}}>{ic} {l}</div>
+            <div style={{fontFamily:'var(--mono)',fontSize:20,fontWeight:700,color:'var(--text-1)'}}>{v}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Scenario sliders */}
+      <div style={{margin:'0 20px 14px',background:'var(--glass)',border:'1px solid var(--border)',borderRadius:10,padding:'16px 20px',flexShrink:0}}>
+        <div style={{fontWeight:700,fontSize:13,marginBottom:12,color:'var(--text-2)'}}>⚙ Scenario Modeling</div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20}}>
+          {[['Budget multiplier',0.5,2,0.1,budget,setBudget,v=>`${v.toFixed(1)}x`],['Timeline (months)',3,18,1,timeline,setTimeline,v=>`${v}mo`]].map(([l,mn,mx,st,val,set,fmt])=>(
+            <div key={l}>
+              <div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}>
+                <span style={{fontSize:12,color:'var(--text-2)'}}>{l}</span>
+                <span style={{fontFamily:'var(--mono)',fontSize:12,color:'var(--gold)'}}>{fmt(val)}</span>
+              </div>
+              <input type="range" min={mn} max={mx} step={st} value={val} onChange={e=>set(parseFloat(e.target.value))} style={{accentColor:'var(--gold)'}}/>
+            </div>
+          ))}
+        </div>
+        <div style={{marginTop:12,padding:'8px 14px',background:'var(--gold-dim)',border:'1px solid rgba(232,185,49,0.2)',borderRadius:8,display:'flex',gap:24}}>
+          <span style={{fontSize:13,color:'var(--text-1)'}}>Score: <strong style={{fontFamily:'var(--mono)',color:'var(--gold)'}}>{adjScore}/100</strong></span>
+          <span style={{fontSize:13,color:'var(--text-1)'}}>ROI: <strong style={{fontFamily:'var(--mono)',color:'var(--green)'}}>{adjROI}%</strong></span>
+          <span style={{fontSize:12,color:'var(--text-3)'}}>vs base: <span style={{fontFamily:'var(--mono)',color:adjScore>=(scoreData?.overall||70)?'var(--green)':'var(--red)'}}>{adjScore>=(scoreData?.overall||70)?'+':''}{adjScore-(scoreData?.overall||70)} pts</span></span>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{margin:'0 20px',flexShrink:0}}>
+        <div style={{display:'flex',borderBottom:'1px solid var(--border)',background:'var(--glass)',borderRadius:'8px 8px 0 0',border:'1px solid var(--border)',borderBottom:'none'}}>
+          {[['portfolio','📊 Portfolio'],['actions','🎯 Actions'],['exec','★ Exec Summary'],['memo','📝 Memo']].map(([id,l])=>(
+            <button key={id} onClick={()=>setTab(id)}
+              style={{padding:'10px 16px',background:'none',border:'none',cursor:'pointer',fontSize:12,fontWeight:tab===id?700:400,color:tab===id?'var(--text-1)':'var(--text-3)',borderBottom:`2px solid ${tab===id?'var(--purple-bright)':'transparent'}`,marginBottom:-1}}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div style={{margin:'0 20px 20px',background:'var(--glass)',border:'1px solid var(--border)',borderTop:'none',borderRadius:'0 0 8px 8px',padding:'20px',flexShrink:0}}>
+        {tab==='portfolio'&&(
+          <div>
+            <div style={{fontWeight:700,fontSize:13,marginBottom:14,color:'var(--text-2)'}}>All Projects in Pipeline</div>
+            <div style={{background:'var(--glass-2)',borderRadius:'6px 6px 0 0',padding:'8px 20px',display:'grid',gridTemplateColumns:'1fr 80px 130px 160px',gap:0}}>
+              {['Project','Score','Verdict','Pillar Health'].map(h=><span key={h} className="label">{h}</span>)}
+            </div>
+            {allProjects.map(p=>{
+              const v=D.getVerdict(p.score);
+              return(
+                <div key={p.id} className="board-row" style={{gridTemplateColumns:'1fr 80px 130px 160px'}}>
+                  <div>
+                    <div style={{fontWeight:600,fontSize:13,color:'var(--text-1)'}}>{p.name}</div>
+                    <div style={{fontSize:11,color:'var(--text-4)',marginTop:2}}>{p.brief.slice(0,55)}…</div>
+                  </div>
+                  <div style={{textAlign:'center'}}>
+                    <span style={{fontFamily:'var(--mono)',fontSize:18,fontWeight:700,color:v.color,textShadow:`0 0 8px ${v.color}40`}}>{p.score}</span>
+                  </div>
+                  <div><span className={`badge ${v.label==='INVEST'?'badge-green':v.label==='CONDITIONAL'?'badge-gold':'badge-red'}`}>{v.icon} {v.label}</span></div>
+                  <div style={{display:'flex',gap:3,alignItems:'center'}}>
+                    {D.PILLARS.map(pl=>(
+                      <div key={pl.id} title={pl.name} style={{flex:1,height:6,background:pl.color,borderRadius:2,opacity:(p.pillarScores?.[pl.id]||50)/100}}/>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {tab==='actions'&&(
+          <div>
+            <div style={{fontWeight:700,fontSize:13,marginBottom:14,color:'var(--text-2)'}}>Top Actions — ranked by score lift per dollar</div>
+            {plan.length>0&&(
+              <div style={{marginBottom:14,padding:'10px 14px',background:'var(--green-dim)',border:'1px solid rgba(16,185,129,0.2)',borderRadius:8,display:'flex',gap:20,alignItems:'center'}}>
+                <span style={{fontSize:13,color:'var(--text-1)'}}>{plan.length} actions selected</span>
+                <span style={{fontFamily:'var(--mono)',fontSize:16,color:'var(--green)',fontWeight:700}}>+{totalLift} pts projected</span>
+              </div>
+            )}
+            {D.RECOMMENDED_ACTIONS.map((a,i)=>(
+              <div key={a.id} className="glass-card fade-up" style={{marginBottom:8,borderLeft:`3px solid ${priorityColor[a.priority]||'var(--border)'}`,padding:'12px 16px',animationDelay:`${i*60}ms`}}>
+                <div style={{display:'flex',alignItems:'flex-start',gap:10}}>
+                  <div style={{width:22,height:22,borderRadius:'50%',background:`${priorityColor[a.priority]}20`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,color:priorityColor[a.priority],flexShrink:0,marginTop:1}}>{i+1}</div>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:600,fontSize:13,color:'var(--text-1)',marginBottom:4}}>{a.title}</div>
+                    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                      <span className={`badge ${a.priority==='Critical'?'badge-red':a.priority==='High'?'badge-gold':'badge-cyan'}`} style={{fontSize:9}}>{a.priority}</span>
+                      <span className="badge badge-green" style={{fontSize:9}}>+{a.lift} pts</span>
+                      <span className="badge badge-dim" style={{fontSize:9}}>Cost: {a.cost}</span>
+                      <span className="badge badge-dim" style={{fontSize:9}}>⏱ {a.days}d</span>
+                      <span className="badge badge-purple" style={{fontSize:9}}>{a.pillar}</span>
+                    </div>
+                    {actionReasons[a.id]&&<p style={{marginTop:8,fontSize:12,color:'var(--text-3)',lineHeight:1.6,background:'var(--glass)',padding:'8px 10px',borderRadius:6}}>{actionReasons[a.id]}</p>}
+                  </div>
+                  <div style={{display:'flex',gap:6,flexShrink:0}}>
+                    <button className="btn btn-glass btn-sm" style={{fontSize:11}} onClick={()=>getActionReason(a)}>
+                      {reasonLoading[a.id]?<Spin size={12}/>:'Why?'}
+                    </button>
+                    <button className="btn btn-sm" style={{background:plan.includes(a.id)?'var(--green-dim)':'var(--purple-dim)',color:plan.includes(a.id)?'var(--green)':'var(--purple-bright)',border:`1px solid ${plan.includes(a.id)?'rgba(16,185,129,0.3)':'rgba(168,85,247,0.3)'}`,fontSize:11}}
+                      onClick={()=>setPlan(prev=>prev.includes(a.id)?prev.filter(x=>x!==a.id):[...prev,a.id])}>
+                      {plan.includes(a.id)?'✓ In Plan':'+ Add'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {tab==='exec'&&(
+          <div style={{maxWidth:700}}>
+            <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:16}}>
+              <span style={{fontSize:20,color:'var(--gold)'}}>★</span>
+              <div style={{fontWeight:700,fontSize:16,color:'var(--text-1)'}}>Board Executive Summary</div>
+              <span className="badge badge-gold" style={{fontSize:9}}>Claude Sonnet · Live</span>
+            </div>
+            {summaryLoading?<div style={{display:'flex',gap:10,color:'var(--text-3)',alignItems:'center'}}><Spin/> Generating…</div>:
+              <p style={{fontSize:14,lineHeight:1.85,color:'var(--text-2)'}}>{execSummary}</p>}
+            <div style={{display:'flex',gap:8,marginTop:20}}>
+              <button className="btn btn-glass btn-sm" onClick={genSummary}>↻ Regenerate</button>
+              <button className="btn btn-glass btn-sm" onClick={()=>navigator.clipboard?.writeText(execSummary).catch(()=>{}).then(()=>alert('Copied'))}>📋 Copy</button>
+              <button className="btn btn-purple btn-sm" onClick={()=>alert('Board link: aim.app/board/abc123 (demo)')}>🔗 Share to Board</button>
+            </div>
+          </div>
+        )}
+        {tab==='memo'&&(
+          <div style={{maxWidth:700}}>
+            <h3 className="display" style={{fontSize:20,fontWeight:700,marginBottom:20,letterSpacing:'-0.02em'}}>Investment Recommendation Memo</h3>
+            {[['✅ Why Invest','var(--green)','Strong data foundation (5-year clean history), adequate resourcing, and well-defined KPIs. Executive sponsorship from CCO reduces adoption risk.'],
+              ['⚠ Key Risks','var(--red)','Latency architecture not suited for real-time decisions. Ethics/bias framework absent for multi-market compliance. Citizen DS gap creates single points of failure.'],
+              ['📋 Conditions Before Funding','var(--gold)','1. Implement bias detection framework (30d, ~$40K)\n2. Define real-time SLA and streaming architecture\n3. Establish 12-month OKR framework beyond FP rate']].map(([h,c,t])=>(
+              <div key={h} style={{marginBottom:20}}>
+                <div style={{fontWeight:700,fontSize:14,color:c,marginBottom:8}}>{h}</div>
+                <p style={{fontSize:14,color:'var(--text-3)',lineHeight:1.7,whiteSpace:'pre-line'}}>{t}</p>
+              </div>
+            ))}
+            <div style={{display:'flex',gap:10,marginTop:20}}>
+              <button className="btn btn-glass" onClick={()=>alert('PDF export (demo)')}>📄 Export PDF</button>
+              <button className="btn btn-gold" onClick={()=>alert('Board deck generated (demo)')}>📊 Board Deck</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// FLOATING ADVISOR
+// ──────────────────────────────────────────────────────────────────────────────
+function FloatingAdvisor({phase,project,scoreData}){
+  const[open,setOpen]=useState(false);
+  const[msgs,setMsgs]=useState([{role:'assistant',content:"I'm your AI Advisor, powered by Claude. Ask me anything about this assessment."}]);
+  const[input,setInput]=useState('');
+  const[loading,setLoading]=useState(false);
+  const ref=useRef(null);
+  useEffect(()=>{if(ref.current)ref.current.scrollTop=ref.current.scrollHeight;},[msgs]);
+
+  async function send(){
+    if(!input.trim()||loading)return;
+    const msg=input.trim();setInput('');
+    setMsgs(prev=>[...prev,{role:'user',content:msg}]);
+    setLoading(true);
+    const ctx=`Project: ${project?.name||'unknown'}, Phase: ${phase}, Score: ${scoreData?.overall||'N/A'}`;
+    const text=await ai([...msgs,{role:'user',content:msg}],`AI Investment Advisor. Context: ${ctx}. Direct, executive. 3 sentences max.`);
+    setMsgs(prev=>[...prev,{role:'assistant',content:text}]);
+    setLoading(false);
+  }
+
+  if(phase<1)return null;
+  return(
+    <div style={{position:'fixed',bottom:24,right:24,zIndex:999}}>
+      {open?(
+        <div className="fade-in" style={{width:340,height:460,background:'rgba(13,13,26,0.96)',borderRadius:16,boxShadow:'0 24px 60px rgba(0,0,0,0.6)',display:'flex',flexDirection:'column',border:'1px solid var(--border)',backdropFilter:'blur(12px)'}}>
+          <div style={{padding:'12px 16px',borderBottom:'1px solid var(--border)',display:'flex',alignItems:'center',gap:10,flexShrink:0}}>
+            <div style={{width:28,height:28,borderRadius:'50%',background:'linear-gradient(135deg,var(--purple),var(--purple-bright))',display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,boxShadow:'0 0 10px var(--purple-glow)'}}>⬡</div>
+            <div>
+              <div style={{fontWeight:700,fontSize:12,color:'var(--text-1)'}}>AI Advisor</div>
+              <div style={{fontSize:10,color:'var(--green)'}}>● Claude</div>
+            </div>
+            <button style={{marginLeft:'auto',background:'none',border:'none',cursor:'pointer',color:'var(--text-3)',fontSize:18,lineHeight:1}} onClick={()=>setOpen(false)}>×</button>
+          </div>
+          <div ref={ref} style={{flex:1,overflow:'auto',padding:'12px 14px',display:'flex',flexDirection:'column',gap:10}} className="dark-scroll">
+            {msgs.map((m,i)=><div key={i} className={m.role==='user'?'msg-user':'msg-ai'}>{m.content}</div>)}
+            {loading&&<div className="msg-ai"><span className="pulsing" style={{color:'var(--text-4)'}}>● ● ●</span></div>}
+          </div>
+          <div style={{padding:'8px 12px',borderTop:'1px solid var(--border)',display:'flex',gap:8,flexShrink:0}}>
+            <input className="inp" style={{flex:1,fontSize:12}} value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask anything…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}}/>
+            <button className="btn btn-purple btn-sm" onClick={send} disabled={loading||!input.trim()}>Send</button>
+          </div>
+        </div>
+      ):(
+        <button onClick={()=>setOpen(true)} style={{width:48,height:48,borderRadius:'50%',background:'linear-gradient(135deg,var(--purple),var(--purple-bright))',border:'none',cursor:'pointer',fontSize:20,display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 4px 20px var(--purple-glow)',transition:'all 0.2s'}} title="AI Advisor">⬡</button>
+      )}
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// APP ROOT
+// ──────────────────────────────────────────────────────────────────────────────
+const TWEAK_DEFAULTS=/*EDITMODE-BEGIN*/{"theme":"dark","accentColor":"#E8B931"}/*EDITMODE-END*/;
+
+function App(){
+  const[authed,setAuthed]=useState(()=>sessionStorage.getItem('aim_auth')==='true');
+  const[phase,setPhase]=useState(0);
+  const[maxPhase,setMaxPhase]=useState(0);
+  const[project,setProject]=useState(null);
+  const[swarmData,setSwarmData]=useState(null);
+  const[scoreData,setScoreData]=useState(null);
+
+  function goPhase(n){if(n<=maxPhase)setPhase(n);}
+  function advance(n){setPhase(n);setMaxPhase(p=>Math.max(p,n));}
+
+  if(!authed)return<AuthScreen onAuth={()=>setAuthed(true)}/>;
+
+  return(
+    <div style={{height:'100vh',display:'flex',flexDirection:'column',overflow:'hidden',position:'relative'}}>
+      <PhaseNav phase={phase} maxPhase={maxPhase} onPhase={goPhase} projectName={project?.name} score={scoreData?.overall}/>
+      <div style={{flex:1,overflow:'hidden',marginTop:'var(--topbar)'}}>
+        {phase===0&&<Phase1Brief onSubmit={p=>{setProject(p);advance(1);}}/>}
+        {phase===1&&project&&<Phase2Analyse project={project} onComplete={d=>{setSwarmData(d);advance(2);}}/>}
+        {phase===2&&<Phase3Score project={project} swarmData={swarmData} onNext={d=>{setScoreData(d);advance(3);}}/>}
+        {phase===3&&<Phase4Board project={project} scoreData={scoreData}/>}
+      </div>
+      <FloatingAdvisor phase={phase} project={project} scoreData={scoreData}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+
+<template id="__bundler_thumbnail">
+<svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+  <rect width="120" height="80" fill="#07070E"/>
+  <circle cx="60" cy="35" r="20" fill="none" stroke="#7C3AED" stroke-width="0.5" opacity="0.5"/>
+  <circle cx="60" cy="35" r="3" fill="#A855F7"/>
+  <circle cx="40" cy="25" r="2" fill="#06B6D4"/>
+  <circle cx="80" cy="28" r="2" fill="#EF4444"/>
+  <circle cx="45" cy="48" r="2" fill="#10B981"/>
+  <circle cx="78" cy="50" r="2" fill="#F59E0B"/>
+  <line x1="60" y1="35" x2="40" y2="25" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+  <line x1="60" y1="35" x2="80" y2="28" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+  <line x1="60" y1="35" x2="45" y2="48" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+  <line x1="60" y1="35" x2="78" y2="50" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
+  <text x="60" y="68" text-anchor="middle" font-size="7" fill="rgba(255,255,255,0.3)" font-family="monospace">AI IMPACT MODEL v5</text>
+</svg>
+</template>
+</body>
+</html>
